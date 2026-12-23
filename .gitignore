@@ -1,0 +1,14 @@
+/node_modules
+/.next/
+/coverage
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+npm-debug.log*
+
+# keys stay on the server and on your computer, never in git
+.env
+.env.*
+!.env.example
+*.pem

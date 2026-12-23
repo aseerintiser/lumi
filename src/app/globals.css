@@ -1,0 +1,106 @@
+/* Same names and values as the "Lumi chat" colours in Figma. */
+:root {
+  color-scheme: light dark;
+  --background: #f4f7fb;
+  --text: #111c33;
+  --text-quiet: #4a5670;
+  --night: #14213d;
+  --on-night: #ffffff;
+  --on-night-quiet: #b9c6de;
+  --dot: #ee9a2e;
+  --sans: "Rubik Variable", system-ui, sans-serif;
+  --serif: "Source Serif 4 Variable", Georgia, serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #14203a;
+    --text: #f1f5fb;
+    --text-quiet: #b9c6de;
+    --dot: #ffc65c;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--background);
+  color: var(--text);
+  font: 400 1.156rem/1.48 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.opening {
+  --dot: #ffc65c;
+  background: var(--night);
+  color: var(--on-night);
+}
+
+.bar {
+  height: 60px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.906rem;
+  color: var(--on-night-quiet);
+}
+
+.bar svg {
+  color: var(--on-night);
+}
+
+.scene {
+  height: min(51.3vw, 238px);
+  margin-top: 28px;
+  background: url("/brand/opening-scene.svg") center bottom / auto 100% no-repeat;
+}
+
+main {
+  flex: 1;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 26px 20px 40px;
+}
+
+h1 {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.022em;
+}
+
+main p {
+  margin-top: 12px;
+  text-wrap: pretty;
+}
+
+.quiet,
+footer {
+  color: var(--text-quiet);
+}
+
+footer {
+  padding: 16px 20px 24px;
+  text-align: center;
+  font-size: 0.906rem;
+}
+
+@media (min-width: 900px) {
+  main {
+    padding-top: 40px;
+  }
+  h1 {
+    font-size: 2.5rem;
+  }
+  body {
+    font-size: 1.25rem;
+  }
+}

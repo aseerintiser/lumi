@@ -1,0 +1,34 @@
+{
+  "name": "lumi",
+  "version": "2.0.0-alpha.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "types": "tsc --noEmit",
+    "test": "vitest run",
+    "keys": "node scripts/find-keys.mjs",
+    "check": "npm run keys && npm run lint && npm run types && npm test && npm run build"
+  },
+  "dependencies": {
+    "@fontsource-variable/rubik": "5.3.1",
+    "@fontsource-variable/source-serif-4": "5.3.2",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
