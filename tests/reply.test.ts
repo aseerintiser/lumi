@@ -143,3 +143,18 @@ it("drops the closing question when a claim was stopped", async () => {
   const { reply } = await answer(db, [{ from: "person", text: "How much is the deposit?" }], { city: "tampere", coming: "alone" }, { call });
   expect(reply).toMatchObject({ kind: "answer", question: null });
 });
+
+it("keeps health and danger out of the history that the AI reads later", async () => {
+  const call = pretend({ facts: [fact] });
+  const messages = [
+    { from: "person", text: "Hello" },
+    { from: "lumi", text: "Hello. What do you want to know?" },
+    { from: "person", text: "Where can I see a doctor? I feel sick" },
+    { from: "lumi", text: "Write to YTHS." },
+    { from: "person", text: "How much is the deposit?" },
+  ] as const;
+  await answer(db, [...messages], { city: "tampere", coming: "alone" }, { call });
+  const read = JSON.stringify((call as unknown as { mock: { calls: unknown[][] } }).mock.calls);
+  expect(read).toContain("How much is the deposit?");
+  expect(read).not.toMatch(/doctor|sick|YTHS/);
+});

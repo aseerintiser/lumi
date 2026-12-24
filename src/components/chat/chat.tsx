@@ -8,6 +8,7 @@ import { type Contact, contacts } from "@content/contacts";
 import { Icon } from "@/components/icons";
 import { SmallLantern } from "@/components/lantern";
 import { Logo } from "@/components/logo";
+import { withoutHealth } from "@/lib/reply/private";
 import { isUrgent } from "@/lib/reply/urgent";
 import type { Message, Reply, Situation, Steps } from "@/lib/reply/types";
 import { Check } from "./check";
@@ -111,12 +112,14 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
       return entry.type === "lumi" && !entry.past ? [{ from: "lumi", text: bare(entry.view.text).slice(0, 800) }] : [];
     });
     if (messages.at(-1)?.from !== "person") messages.push({ from: "person", text });
+    // A question about health reaches this point only when it has no ready answer. The server then answers it without AI.
+    const safe = [...withoutHealth(messages.slice(0, -1)), messages.at(-1)!];
     let answer: { reply: Reply; situation?: Situation; steps?: Steps } = { reply: { kind: "unavailable" } };
     try {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: messages.slice(-8), ...now }),
+        body: JSON.stringify({ messages: safe.slice(-8), ...now }),
       });
       if (response.ok) answer = await response.json();
     } catch {

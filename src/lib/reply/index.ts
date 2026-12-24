@@ -6,6 +6,7 @@ import { takeOne } from "@/db/usage";
 import { normalise } from "@/lib/text";
 import { goesTooFar, isSmallTalk, keyWords, wholeSentence } from "./check";
 import { ask, draftShape, type Service, SERVICES, type Shape, verdictShape } from "./model";
+import { withoutHealth } from "./private";
 import { COMPARE, compareInput, WRITE, writeInput } from "./prompts";
 import { search } from "./search";
 import type { Draft, Fact, Found, Message, Removed, Reply, Situation, Steps } from "./types";
@@ -27,9 +28,9 @@ const HOUSING = /\b(room|roommate|apartment|flat|studio|hous(e|ing)|home|dorm\w*
 const OTHER = /\b(bank\w*|visa|permit|tax\w*|insurance|phone|sim|jobs?|work\w*|school|course)\b/i;
 const HOME = /\b(room|apartment|flat|studio|hous(e|ing)|dorm\w*|rent\w*|deposit|tenan\w+|landlord|furni\w+|keys?)\b/i;
 
-export async function answer(db: Database, messages: Message[], given: Situation, options: Options = {}): Promise<Result> {
+export async function answer(db: Database, all: Message[], given: Situation, options: Options = {}): Promise<Result> {
   const started = Date.now();
-  const last = messages.at(-1)?.text ?? "";
+  const last = all.at(-1)?.text ?? "";
   // A city in the message wins over the one chosen before.
   const situation = { ...given, city: cityIn(last)?.id ?? given.city };
   const steps: Steps = { searched: [], writer: null, reader: null, removed: [], seconds: 0 };
@@ -43,6 +44,7 @@ export async function answer(db: Database, messages: Message[], given: Situation
     if (!covers(situation.city)) return end({ kind: "elsewhere", city: situation.city });
   }
 
+  const messages = withoutHealth(all);
   const found = await search(db, messages, situation.city);
   steps.searched = found.map(({ title, heading }) => ({ title, heading }));
   const writing = await askInTurn(db, "write", WRITE, writeInput(messages, found, situation, new Date()), draftShape, options);
