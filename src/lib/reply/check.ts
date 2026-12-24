@@ -68,11 +68,11 @@ function follows(sentence: string, quote: string) {
 /** Finds a quote that runs over the lines of a list, and gives all the lines it touches. */
 function wholeLines(body: string, wanted: string) {
   const lines = body.split("\n").map(normalise);
-  for (let first = 0; first < lines.length; first++)
-    for (let last = first + 1; last < lines.length; last++) {
-      const part = lines.slice(first, last + 1).join(" ");
-      if (part.length > 400) break;
-      if (part.includes(wanted)) return part;
+  // The shortest part that holds the quote, so no other line comes with it.
+  for (let size = 2; size <= lines.length; size++)
+    for (let first = 0; first + size <= lines.length; first++) {
+      const part = lines.slice(first, first + size).join(" ");
+      if (part.length <= 400 && part.includes(wanted)) return part;
     }
   return null;
 }
