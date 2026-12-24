@@ -6,7 +6,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import type { Database } from "@/db/client";
 import { usage } from "@/db/schema";
 import { refresh } from "@/lib/refresh";
-import { answer } from "@/lib/reply";
+import { answer, together } from "@/lib/reply";
 import { draftShape, type Service } from "@/lib/reply/model";
 import { COMPARE } from "@/lib/reply/prompts";
 import type { Draft } from "@/lib/reply/types";
@@ -120,4 +120,10 @@ it("keeps the steps, with what was stopped and why", async () => {
   expect(steps.searched).toEqual([{ title: "Rooms", heading: "Deposit" }]);
   expect(steps.writer).toBe("openai/gpt-oss-120b");
   expect(steps.removed).toEqual([{ text: "The deposit is 100 euros.", quote: sentence, reason: "a number that is not in the sentence" }]);
+});
+
+it("shows one official sentence once, also when two facts come from it", () => {
+  const source = { institution: "Office", title: "Rooms", url: "https://example.org/a", heading: "Keys", readAt: null };
+  const fact = (text: string | null, from = sentence) => ({ text, key: null, sentence: from, source });
+  expect(together([fact("One."), fact("Two."), fact(null), fact(null, "Another sentence.")]).map(({ text }) => text)).toEqual(["One. Two.", null]);
 });

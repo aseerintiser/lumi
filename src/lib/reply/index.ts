@@ -81,6 +81,7 @@ export async function answer(db: Database, messages: Message[], given: Situation
     // Lumi's own words come first, and sentences without them after.
     facts.sort((a, b) => Number(!a.text) - Number(!b.text));
   }
+  facts = together(facts);
 
   if (draft.kind === "talk") return end(opening ? { kind: "talk", text: opening } : { kind: "not-found", notFound: null });
   return end({ kind: "answer", opening, facts, question });
@@ -114,11 +115,22 @@ function missingName(name: string, message: string, found: Found[]) {
   return pages.includes(wanted) ? null : normalise(name);
 }
 
+/** Two checked facts can come from the same official sentence. The sentence is then shown once. */
+export function together(facts: Fact[]) {
+  const once: Fact[] = [];
+  for (const fact of facts) {
+    const same = once.findIndex(({ sentence }) => sentence === fact.sentence);
+    if (same < 0) once.push(fact);
+    else if (fact.text && fact.text !== once[same]!.text) once[same] = { ...once[same]!, text: `${once[same]!.text} ${fact.text}` };
+  }
+  return once;
+}
+
 /** Keeps a fact only when its sentence really is on the page. */
 function prove(draft: Draft["facts"][number], found: Found[], removed: Removed[]): Fact[] {
   const { quote } = draft;
   // The AI likes special dashes and spaces. Plain ones read better and compare better.
-  const text = normalise(draft.text);
+  const text = normalise(draft.text).replace(/^(or|and|also),? (\w)/i, (_, _word, first: string) => first.toUpperCase());
   // The AI sometimes gives the wrong number for the right quote, so every passage it saw may prove it.
   const ordered = [found[draft.passage - 1], ...found].filter((passage) => passage !== undefined);
   const passage = ordered.find(({ body }) => wholeSentence(body, quote));
