@@ -1,49 +1,63 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import type { Database } from "@/db/client";
-import { passages, sources } from "@/db/schema";
 import type { Found, Message } from "./types";
 
 /** People and offices use different words for the same thing. */
 const OFFICE_WORDS: [RegExp, string][] = [
-  [/\b(flat|home|house|housing|accommodation|dorm\w*|place to (live|stay)|studio)\b/i, "apartment room"],
-  [/\b(cost|price|expensive|cheap|money|how much|fees?)\b/i, "rent deposit fee payment"],
-  [/\b(wife|husband|spouse|partner|kids?|child(ren)?|baby|famil\w+)\b/i, "family apartment"],
-  [/\b(when|deadline|early|late|date|start)\b/i, "period months before arrival submit"],
-  [/\b(wait\w*|how long|answer|reply|hear back)\b/i, "offer weeks"],
-  [/\b(bed|bedding|pillow|blanket|sheets?|towels?|desk|furniture|bring)\b/i, "furnished unfurnished furniture duvets"],
-  [/\b(card|cash|bank|transfer)\b/i, "bank transfer payment"],
-  [/\b(contact|phone|call|email|office)\b/i, "contact customer service"],
-  [/\b(contract|lease|agreement|move out|leave|cancel)\b/i, "tenancy agreement notice"],
+  [/\b(apply|applying|applied)\b/i, "application fill submit"],
+  [/\b(flat|home|house|housing|accommodation|dorm\w*|place to (live|stay))\b/i, "apartment room"],
+  [/\b(cost|price|expensive|cheap|money|how much|fees?)\b/i, "rent payment fee"],
+  [/\b(wife|husband|spouse|partner|kids?|child(ren)?|baby|famil\w+)\b/i, "family spouse"],
+  [/\b(when|deadline|early|date|start)\b/i, "months before arrival earliest"],
+  [/\b(wait\w*|how long|answer|hear back|reply)\b/i, "offer sent weeks waiting"],
+  [/\b(bed|bedding|blanket|towel\w*|sheets?|bring)\b/i, "duvets pillows towels"],
+  [/\b(two|several|many|second|another|more than one) application|\b(happens|next)\b/i, "submitting one application offer"],
+  [/\b(credit|card|cash|paypal)\b/i, "direct bank transfers accepts only"],
+  [/\b(contract|lease|move out|leave|cancel\w*)\b/i, "tenancy agreement cancelled notice"],
+  [/\b(live|share|together)\b.*\b(friend\w*|together)\b|\bfriend\w*\b/i, "friend together wishes"],
+  [/\b(live|stay) (there|in|for)\b|\bhow long can\b/i, "academic year agreement"],
+  [/\b(documents?|papers?|need to have|requirements?|confirm\w*|accept\w*)\b/i, "confirmation acceptance received study place"],
 ];
 
-export function searchWords(text: string) {
-  return [text, ...OFFICE_WORDS.filter(([said]) => said.test(text)).map(([, official]) => official)].join(" ");
-}
+const officeWords = (text: string) =>
+  OFFICE_WORDS.filter(([said]) => said.test(text)).map(([, official]) => official).join(" ");
 
-const LIMIT = 4;
+const LIMIT = 7;
 
-/** Finds the best passages. The last message counts most, and the ones before it help with "and for my wife?". */
+/**
+ * Finds the best passages. Rare words count more than common ones, so "duvet" helps more than "apartment".
+ * The last message counts most, and the ones before it help with "and for my wife?".
+ */
 export async function search(db: Database, messages: Message[]): Promise<Found[]> {
   const said = messages.filter(({ from }) => from === "person").map(({ text }) => text);
-  const last = searchWords(said.at(-1) ?? "");
-  const before = searchWords(said.slice(-3, -1).join(" "));
-  // Any of the words may match. The best mix comes first.
-  const any = (text: string) => sql`replace(plainto_tsquery('english', ${text})::text, ' & ', ' | ')::tsquery`;
-  const score = sql`ts_rank(${passages.search}, ${any(last)}, 1) + 0.35 * ts_rank(${passages.search}, ${any(before)}, 1)`;
+  const last = said.at(-1) ?? "";
+  const before = said.slice(-3, -1).join(" ");
+  const words = (text: string, weight: number): SQL =>
+    sql`select unnest(tsvector_to_array(to_tsvector('english', ${text}))) as word, ${weight}::float as weight`;
 
-  return db
-    .select({
-      id: passages.id,
-      heading: passages.heading,
-      body: passages.body,
-      institution: sources.institution,
-      title: sources.title,
-      url: sources.url,
-      readAt: sources.readAt,
-    })
-    .from(passages)
-    .innerJoin(sources, eq(passages.sourceId, sources.id))
-    .where(sql`${passages.search} @@ ${any(last)} or ${passages.search} @@ ${any(before)}`)
-    .orderBy(desc(score), passages.id)
-    .limit(LIMIT);
+  const query = sql<Found>`
+    with wanted as (
+      select word, max(weight) as weight
+      from (${words(last, 1)} union all ${words(officeWords(last), 0.9)} union all ${words(before, 0.4)} union all ${words(officeWords(before), 0.3)}) as said
+      group by word
+    ),
+    valued as (
+      select wanted.word, wanted.weight * ln(1 + (select count(*) from passages) / known.ndoc::float) as value
+      from wanted join ts_stat('select search from passages') as known on known.word = wanted.word
+    ),
+    ranked as (
+      select passages.id, sum(value * (
+        ts_rank('{0.1, 0.2, 0.6, 1}', search, quote_literal(word)::tsquery)
+        + 0.3 * ts_rank(to_tsvector('english', title), quote_literal(word)::tsquery)
+      )) as score
+      from passages join sources on sources.id = source_id join valued on search @@ quote_literal(word)::tsquery
+      group by passages.id
+      order by score desc, passages.id
+      limit ${LIMIT}
+    )
+    select passages.id, heading, body, institution, title, url, read_at as "readAt"
+    from ranked join passages on passages.id = ranked.id join sources on sources.id = passages.source_id
+    order by score desc, passages.id`;
+  const result = (await db.execute(query)) as unknown as { rows: Found[] };
+  return result.rows;
 }

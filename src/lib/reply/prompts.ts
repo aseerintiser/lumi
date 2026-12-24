@@ -16,7 +16,7 @@ Choose "kind":
 - "quote": the one full sentence that proves "text", copied from the passage letter by letter.
 If two passages give different amounts for the same thing, give both facts.
 
-"opening": one short friendly sentence without any fact, or "". For "talk", this is the whole reply, up to two sentences.
+"opening": one short friendly sentence, or "". It must not say anything about housing, dates or rules, because every fact belongs in "facts". For "talk", this is the whole reply, up to two sentences.
 "question": one short question that helps the person go on, or "". Some rules differ for a person coming alone and for a family. If you do not know which one it is and it matters, ask.
 
 You know only what is in the passages. You cannot send forms, promise a home or give legal advice. If someone writes in another language, say kindly that you only speak English for now.
@@ -31,7 +31,7 @@ export function writeInput(messages: Message[], found: Found[], today: Date) {
 
 export const COMPARE = `You check a chatbot. Each pair has an official sentence and the chatbot's own words.
 
-"same": one value for each pair, in order. Use true only if the official sentence, read under its heading, fully supports the chatbot's words. Use false if the words add something, change a number or a date, drop a "not", make a rule stronger or weaker, or widen who it is for. Simpler words with the same meaning are true.
+"same": one value for each pair, in order. The page title and the heading say what the official sentence is about, so the chatbot may name that subject. Use true if a person who follows the chatbot's words would do what the official sentence says. Simpler words, and leaving out a side detail, are fine. Use false if the words add a new claim, change a number, a date or an amount, drop a "not", make a rule stronger or weaker, or widen who it is for.
 
 "talkHasFact": true if the small talk claims anything about housing, money, dates, rules or offices. Kindness and questions are not claims.
 

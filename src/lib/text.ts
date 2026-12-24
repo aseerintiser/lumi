@@ -15,7 +15,9 @@ function decode(text: string) {
   });
 }
 
-const LONGEST = 700;
+const LONGEST = 350;
+/** Some sites write a whole notice as a heading. Longer than this, it is text. */
+const LONGEST_HEADING = 100;
 
 export type Passage = { heading: string; body: string };
 
@@ -36,7 +38,7 @@ function pieces(text: string) {
 export function readPassages(html: string): Passage[] {
   const visible = html
     .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<(script|style|noscript|template|svg|nav|form|button)\b[\s\S]*?<\/\1\s*>/gi, " ");
+    .replace(/<(head|script|style|noscript|template|svg|nav|footer|form|button)\b[\s\S]*?<\/\1\s*>/gi, " ");
   const main = /<main\b[^>]*>([\s\S]*)<\/main\s*>/i.exec(visible)?.[1] ?? visible;
   const blocks = main
     // A bold word inside a sentence must not split it. A new block must.
@@ -50,7 +52,7 @@ export function readPassages(html: string): Passage[] {
   for (const block of blocks) {
     const text = clean(block ?? "");
     if (!text) continue;
-    if (/^<h[1-6]/i.test(block!)) {
+    if (/^<h[1-6]/i.test(block!) && text.length <= LONGEST_HEADING) {
       heading = text;
       open = false;
       continue;
@@ -62,7 +64,15 @@ export function readPassages(html: string): Passage[] {
       open = true;
     }
   }
-  return passages;
+  // "Apply here" and other short links say nothing that Lumi could quote.
+  return passages.filter(({ body }) => /[.!?:\d]/.test(body) || body.length > 60);
+}
+
+/** Menus and contact boxes stand on every page of a site. What is the same on two pages is not an answer. */
+export function withoutRepeats(pages: Passage[][]) {
+  const seen = new Map<string, number>();
+  for (const page of pages) for (const text of new Set(page.map(({ body }) => body))) seen.set(text, (seen.get(text) ?? 0) + 1);
+  return pages.map((page) => page.filter(({ body }) => seen.get(body) === 1));
 }
 
 /** Makes different quotes, dashes and spaces equal. It never changes words or numbers. */

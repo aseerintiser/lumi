@@ -51,7 +51,7 @@ it("keeps the old text and its date when a page cannot be read", async () => {
 });
 
 it("removes a page that is no longer on the list", async () => {
-  await refresh(db, [page, { ...page, id: "b", url: "https://example.org/b" }], async () => reading("One."));
+  await refresh(db, [page, { ...page, id: "b", url: "https://example.org/b" }], async ({ id }) => reading(`Page ${id}.`));
   await refresh(db, [page], async () => reading("One."));
   expect(await db.$count(sources)).toBe(1);
   expect(await db.$count(passages)).toBe(1);

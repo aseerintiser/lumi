@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasSentence, readPassages } from "@/lib/text";
+import { hasSentence, readPassages, withoutRepeats } from "@/lib/text";
 
 describe("reading a page", () => {
   it("keeps what people see, under the right heading", () => {
@@ -17,10 +17,17 @@ describe("reading a page", () => {
     expect(parts.length).toBeGreaterThan(2);
     for (const { heading, body } of parts) {
       expect(heading).toBe("Long");
-      expect(body.length).toBeLessThan(701);
+      expect(body.length).toBeLessThan(351);
       expect(body.startsWith("This sentence") && body.endsWith("enough.")).toBe(true);
     }
   });
+});
+
+it("drops menus that stand on every page, and links that say nothing", () => {
+  const menu = { heading: "Contact", body: "Tel. 000" };
+  const own = { heading: "Fees", body: "You pay 10 €." };
+  expect(withoutRepeats([[own, menu], [menu]])).toEqual([[own], []]);
+  expect(readPassages("<h2>Apply</h2><p>Apply here</p>")).toEqual([]);
 });
 
 describe("finding an official sentence", () => {
