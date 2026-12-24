@@ -74,6 +74,12 @@ it("knows a ready question when the city is in it", () => {
   expect(meansReady("When should I apply in Jyväskylä as an exchange student?")).toBe("when");
 });
 
+it("knows the first payment in other words, and leaves other payments alone", () => {
+  for (const text of ["What do I pay before I move in?", "How much do I have to pay before I move in", "what should i pay when I move in?", "What do I need to pay before moving in?", "How much money do I need to pay in advance?", "What do I pay before I move to Tampere?", "What do I pay before I get the keys?"])
+    expect(meansReady(text), text).toBe("first");
+  for (const text of ["What do I pay when I move out?", "Do I pay rent before I move in?", "What do I pay for electricity?"]) expect(meansReady(text), text).not.toBe("first");
+});
+
 it("sends other topics to the right official place, and housing to none", () => {
   expect(placeFor("how do i open a bank account")?.name).toBe("InfoFinland");
   expect(placeFor("Can I work 30 hours a week with my student permit?")?.url).toContain("migri.fi");
