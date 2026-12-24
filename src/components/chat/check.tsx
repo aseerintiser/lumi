@@ -90,9 +90,12 @@ function useLight(page: React.RefObject<HTMLDivElement | null>) {
     const lit = box.querySelector<HTMLElement>(".lit")!;
     const beam = box.querySelector("polygon")!;
     const lamp = box.querySelector(".lamp")!;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start = performance.now();
     let frame = 0;
 
-    const shine = (moves: boolean) => {
+    /** Draws one moment. It measures again each time, so a closing keyboard or a late font moves the goal, not the start. */
+    const draw = (time: number) => {
       const outer = box.getBoundingClientRect();
       const hit = lit.querySelector(".hit")!.getBoundingClientRect();
       const lantern = lamp.getBoundingClientRect();
@@ -106,25 +109,23 @@ function useLight(page: React.RefObject<HTMLDivElement | null>) {
       const from = { x: outer.width * 0.12, y: to.y - to.ry * 0.55, rx: 50, ry: 32 };
       const x = lantern.left - outer.left + lantern.width / 2;
       const y = lantern.top - outer.top + lantern.height * 0.3;
-      const start = performance.now();
-      const step = (time: number) => {
-        const part = moves ? Math.min(1, Math.max(0, (time - start) / 760)) : 1;
-        const ease = part < 0.5 ? 4 * part ** 3 : 1 - (-2 * part + 2) ** 3 / 2;
-        const at = (name: keyof typeof to) => from[name] + (to[name] - from[name]) * ease;
-        const mask = `radial-gradient(${at("rx")}px ${at("ry")}px at ${at("x")}px ${at("y")}px,#000 78%,transparent 100%)`;
-        lit.style.maskImage = mask;
-        lit.style.setProperty("-webkit-mask-image", mask);
-        const [left, right] = [at("x") - at("rx") * 0.82, at("x") + at("rx") * 0.82];
-        beam.setAttribute("points", `${x - 4},${y} ${left},${at("y")} ${right},${at("y")} ${x + 4},${y}`);
-        beam.style.opacity = at("y") + at("ry") * 0.6 > y ? "0" : "0.8";
-        if (part < 1) frame = requestAnimationFrame(step);
-      };
+      const part = still ? 1 : Math.min(1, Math.max(0, (time - start) / 760));
+      const ease = part < 0.5 ? 4 * part ** 3 : 1 - (-2 * part + 2) ** 3 / 2;
+      const at = (name: keyof typeof to) => from[name] + (to[name] - from[name]) * ease;
+      const mask = `radial-gradient(${at("rx")}px ${at("ry")}px at ${at("x")}px ${at("y")}px,#000 78%,transparent 100%)`;
+      lit.style.maskImage = mask;
+      lit.style.setProperty("-webkit-mask-image", mask);
+      const [left, right] = [at("x") - at("rx") * 0.82, at("x") + at("rx") * 0.82];
+      beam.setAttribute("points", `${x - 4},${y} ${left},${at("y")} ${right},${at("y")} ${x + 4},${y}`);
+      beam.style.opacity = at("y") + at("ry") * 0.6 > y ? "0" : "0.8";
+      if (part < 1) frame = requestAnimationFrame(draw);
+    };
+    const again = () => {
       cancelAnimationFrame(frame);
-      step(start);
+      draw(performance.now());
     };
 
-    shine(!matchMedia("(prefers-reduced-motion: reduce)").matches);
-    const again = () => shine(false);
+    again();
     addEventListener("resize", again);
     void document.fonts.ready.then(again);
     return () => {
