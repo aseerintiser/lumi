@@ -11,8 +11,8 @@ export default function Privacy() {
     >
       <h2>When you type a question</h2>
       <p>
-        Your message goes to Lumi&apos;s server and then to an AI company that writes the reply. Lumi uses two of them, Groq
-        and Cloudflare. Both can work outside the EU, also in the United States.
+        Your message goes to Lumi&apos;s server and then to AI companies that find the right page and write the reply. Lumi
+        uses two of them, Groq and Cloudflare. Both can work outside the EU, also in the United States.
       </p>
       <p>
         Lumi&apos;s Groq account is set to keep no messages. Cloudflare{" "}

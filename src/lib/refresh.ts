@@ -66,7 +66,8 @@ export const readyId = ({ city, id, coming }: Pick<Ready, "city" | "id" | "comin
 
 /** Looks for the proof of every ready answer in the saved text. An answer without its proof is taken away until a person looks. */
 export async function checkAnswers(db: Database, list: Ready[]) {
-  const rows = await db.select({ sourceId: passages.sourceId, body: passages.body }).from(passages);
+  const rows = await db.select({ id: passages.id, sourceId: passages.sourceId, body: passages.body, proves: passages.proves }).from(passages);
+  const proofs = new Map<number, Set<string>>();
   const has = (source: string, sentence: string) =>
     hasSentence(rows.filter(({ sourceId }) => sourceId === source).map(({ body }) => body).join("\n"), sentence.replace(/[[\]]/g, ""));
 
@@ -77,8 +78,16 @@ export async function checkAnswers(db: Database, list: Ready[]) {
     const id = readyId(answer);
     const found = [...facts, ...(other ? [other] : [])].every((fact) => has(fact.source, fact.sentence));
     if (!found) gone.push(id);
+    // The search uses this: a question that means the same as a ready one leads to its proof.
+    for (const [index, fact] of facts.entries())
+      for (const { id: passage, sourceId, body } of rows)
+        if (sourceId === fact.source && hasSentence(body, fact.sentence.replace(/[[\]]/g, ""))) proofs.set(passage, (proofs.get(passage) ?? new Set()).add(`${answer.id} ${index}`));
     const row = { sourceId: source, sentence: sentence.replace(/[[\]]/g, ""), found, checkedAt: sql`now()` };
     await db.insert(answers).values({ id, ...row }).onConflictDoUpdate({ target: answers.id, set: row });
+  }
+  for (const { id, proves } of rows) {
+    const now = [...(proofs.get(id) ?? [])].sort();
+    if (now.join() !== [...proves].sort().join()) await db.update(passages).set({ proves: now }).where(eq(passages.id, id));
   }
   if (list.length) await db.delete(answers).where(notInArray(answers.id, list.map(readyId)));
   await db.delete(visitors).where(lt(visitors.day, today));
@@ -91,7 +100,12 @@ async function savePassages(db: Database, sourceId: string, list: Reading["passa
     .values(list.map((passage, position) => ({ sourceId, position, ...passage })))
     .onConflictDoUpdate({
       target: [passages.sourceId, passages.position],
-      set: { heading: sql`excluded.heading`, body: sql`excluded.body` },
+      set: {
+        heading: sql`excluded.heading`,
+        body: sql`excluded.body`,
+        // A changed passage has another meaning. The old one is thrown away.
+        meaning: sql`case when ${passages.heading} = excluded.heading and ${passages.body} = excluded.body then ${passages.meaning} end`,
+      },
     });
   await db.delete(passages).where(and(eq(passages.sourceId, sourceId), gte(passages.position, list.length)));
 }

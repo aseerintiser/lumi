@@ -28,7 +28,7 @@ export default async function How() {
         </li>
         <li>
           <h3>It looks for the right passages</h3>
-          <p>Your question is compared with that text. Only pages about your city, or about all of Finland, can be used.</p>
+          <p>Your question is compared with that text in two ways: by its words, and by its meaning. So “What do I pay before I move in?” can find “security fee”. Only pages about your city, or about all of Finland, can be used.</p>
         </li>
         <li>
           <h3>An AI writes a draft</h3>

@@ -1,7 +1,9 @@
 import { type SQL, sql } from "drizzle-orm";
-import { boolean, customType, date, index, integer, pgTable, primaryKey, text, timestamp, unique } from "drizzle-orm/pg-core";
+import { boolean, customType, date, index, integer, pgTable, primaryKey, text, timestamp, unique, vector } from "drizzle-orm/pg-core";
 
 const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
+/** The length of what our model gives for every text. */
+const MEANING = 1024;
 const when = (name: string) => timestamp(name, { withTimezone: true });
 
 /** Every official page Lumi may use, and how the last visit went. */
@@ -29,6 +31,10 @@ export const passages = pgTable(
     position: integer().notNull(),
     heading: text().notNull(),
     body: text().notNull(),
+    /** What the passage means, as 1024 numbers from an AI model. Empty until the model has read it. */
+    meaning: vector({ dimensions: MEANING }),
+    /** The ready questions it answers, the most important fact first, such as "when 0". */
+    proves: text().array().notNull().default(sql`'{}'`),
     /** Postgres keeps this up to date itself. The heading counts more than the body. */
     search: tsvector()
       .notNull()
@@ -39,6 +45,13 @@ export const passages = pgTable(
   },
   (table) => [unique().on(table.sourceId, table.position), index().using("gin", table.search)],
 );
+
+/** What the ready questions mean. A typed question close to one of them leads to the sentence that proves its answer. */
+export const asks = pgTable("asks", {
+  id: text().primaryKey(),
+  question: text().notNull(),
+  meaning: vector({ dimensions: MEANING }).notNull(),
+});
 
 /** The ready answers are written in content/. Here Lumi remembers if each proof is still on its page. */
 export const answers = pgTable("answers", {

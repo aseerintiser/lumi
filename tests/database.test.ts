@@ -1,4 +1,5 @@
 import { PGlite } from "@electric-sql/pglite";
+import { vector } from "@electric-sql/pglite-pgvector";
 import { asc, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
@@ -12,7 +13,7 @@ import { checkAnswers, neverRead, refresh } from "@/lib/refresh";
 let db: Database;
 
 beforeEach(async () => {
-  const practice = drizzle(new PGlite());
+  const practice = drizzle(new PGlite({ extensions: { vector } }));
   await migrate(practice, { migrationsFolder: "drizzle" });
   db = practice;
 });
