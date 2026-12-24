@@ -1,0 +1,40 @@
+import { expect, it } from "vitest";
+import { goesTooFar, isSmallTalk, wholeSentence } from "@/lib/reply/check";
+import { isUrgent } from "@/lib/reply/urgent";
+
+const far = (text: string, sentence: string) => goesTooFar(text, sentence, "") !== null;
+
+it("keeps words that say the same", () => {
+  expect(far("Apply one to two months before you arrive.", "You can fill in the application 1-2 months before your arrival.")).toBe(false);
+  expect(far("Your contract can end on 31 May.", "The tenancy agreement is made until 31.12. or 31.5., depending on the length of your studies.")).toBe(false);
+  expect(far("You may only send one application.", "You may submit only one application and you will receive only one offer.")).toBe(false);
+  expect(far("You need to pay by bank transfer.", "TOAS accepts only direct bank transfers.")).toBe(false);
+});
+
+it("stops numbers, dates and strong words that the sentence does not have", () => {
+  const deposit = "You will need to pay the required deposit payment €300 by the given deadline.";
+  expect(far("The deposit is 400 euros.", deposit)).toBe(true);
+  expect(far("Pay the 300 euros in March.", deposit)).toBe(true);
+  expect(far("You will surely get a room in 3 to 6 weeks.", "An offer will be sent approximately within 3-6 weeks after applying.")).toBe(true);
+  expect(far("You must apply 1 to 2 months before.", "You can fill in the application 1-2 months before your arrival.")).toBe(true);
+  expect(far("Families cannot apply.", "Families can apply with this form.")).toBe(true);
+});
+
+it("shows the whole sentence, so a small no cannot be cut off", () => {
+  const body = "Good to know\nSingle rooms have furniture. No family apartments are offered with this application. Apply online.";
+  expect(wholeSentence(body, "family apartments are offered with this application")).toBe(
+    "No family apartments are offered with this application.",
+  );
+  expect(wholeSentence(body, "Pets are welcome in every room.")).toBeNull();
+});
+
+it("lets small talk be kind, but not carry facts", () => {
+  expect(isSmallTalk("That makes sense, it is a lot at once.")).toBe(true);
+  expect(isSmallTalk("Do not worry, the deposit is small.")).toBe(false);
+  expect(isSmallTalk("It takes 3 weeks.")).toBe(false);
+});
+
+it("sends danger to people, and leaves everyday words alone", () => {
+  for (const text of ["I have chest pain", "i can't breathe", "I want to die", "I feel very sick"]) expect(isUrgent(text)).toBe(true);
+  for (const text of ["I am sick of waiting for an offer", "Where is the fire alarm?", "When should I apply?"]) expect(isUrgent(text)).toBe(false);
+});

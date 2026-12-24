@@ -1,0 +1,68 @@
+import { normalise } from "@/lib/text";
+
+const NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const UNIT = "(?=(?: or| to|-)? ?(?:\\d|two|three|four|day|week|month|year|academic|euro|person|room|application|offer|time))";
+
+/** Writes numbers and dates one way, so "one or two months" equals "1-2 months" and "31.5." equals "31 May". */
+export function plain(text: string) {
+  let out = normalise(text).toLowerCase();
+  // "one" is a number only before something we count. "Do you need one?" is not a number.
+  out = out.replace(new RegExp(`\\bone\\b${UNIT}`, "g"), "1");
+  NUMBERS.forEach((word, value) => {
+    if (word !== "one") out = out.replace(new RegExp(`\\b${word}\\b`, "g"), String(value));
+  });
+  return out
+    .replace(/\b(\d{1,2})\.(\d{1,2})\.(\d{4})?/g, (whole, day: string, month: string, year?: string) =>
+      MONTHS[Number(month) - 1] ? `${day} ${MONTHS[Number(month) - 1]} ${year ?? ""}` : whole,
+    )
+    .replace(/(\d)[ ,](?=\d{3}\b)/g, "$1");
+}
+
+const numbers = (text: string): string[] => text.match(/\d+(?:[.,]\d+)?/g) ?? [];
+// "may" is a month only next to a number.
+const months = (text: string) => MONTHS.filter((month) => new RegExp(month === "may" ? "\\d may\\b|\\bmay \\d" : `\\b${month}\\b`).test(text));
+
+/** A strong word needs one of these in the official sentence. */
+const STRONG: [RegExp, RegExp][] = [
+  [/\b(must|have to|has to|required?|obligat\w*)\b/, /\b(must|have to|has to|need(s|ed)?|requir\w+|obligat\w+|shall|only)\b/],
+  [/\b(never|not|no|cannot|can't|don't|doesn't|won't|without)\b/, /\b(never|not|no|none|cannot|can't|don't|doesn't|won't|without|un\w+|only|except\w*|neither|nor)\b/],
+  [/\bonly\b/, /\b(only|single|just|1)\b/],
+  [/\b(always|every|all)\b/, /\b(always|every|all|each|any)\b/],
+  [/\b(surely|guarantee\w*|definitely|certainly|promise\w*)\b/, /\b(surely|guarantee\w*|definitely|certainly|promise\w*)\b/],
+];
+
+/** Finds the whole official sentence around a quote, so a small "no" at its start can never be cut off. */
+export function wholeSentence(body: string, quote: string) {
+  const wanted = normalise(quote).replace(/[.\s]+$/, "");
+  if (wanted.length < 8) return null;
+  for (const line of body.split("\n")) {
+    const text = normalise(line);
+    const start = text.indexOf(wanted);
+    if (start < 0) continue;
+    const cuts = [0, ...[...text.matchAll(/[.!?]["')]?\s+(?=[A-ZÄÖÅ"(])/g)].map((cut) => cut.index + cut[0].length), text.length];
+    const from = cuts.findLast((cut) => cut <= start)!;
+    const to = cuts.find((cut) => cut >= start + wanted.length)!;
+    return text.slice(from, to).trim();
+  }
+  return null;
+}
+
+/** Says why Lumi's words go further than the official sentence, or null when they do not. */
+export function goesTooFar(text: string, sentence: string, heading: string) {
+  const said = plain(text);
+  const official = plain(`${heading}. ${sentence}`);
+  const known = numbers(official);
+  if (numbers(said).some((number) => !known.includes(number))) return "a number that is not in the sentence";
+  const dates = months(official);
+  if (months(said).some((month) => !dates.includes(month))) return "a month that is not in the sentence";
+  const line = plain(sentence);
+  if (STRONG.some(([strong, support]) => strong.test(said) && !support.test(line))) return "a stronger word than the sentence";
+  if (/https?:|www\.|@/.test(said)) return "a link or an address";
+  return null;
+}
+
+/** Small talk may be kind and may ask. Numbers, links and promises are not small talk. */
+export function isSmallTalk(text: string) {
+  return !/\d|https?:|www\.|@|\b(must|guarantee\w*|deposit|rent is|free of charge)\b/i.test(text);
+}
