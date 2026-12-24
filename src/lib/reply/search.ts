@@ -1,4 +1,5 @@
 import { type SQL, sql } from "drizzle-orm";
+import { cityById } from "@content/cities";
 import type { Database } from "@/db/client";
 import type { Found, Message } from "./types";
 
@@ -40,6 +41,10 @@ export async function search(db: Database, messages: Message[], city: string | n
   const words = (text: string, weight: number): SQL =>
     sql`select unnest(tsvector_to_array(to_tsvector('english', ${text}))) as word, ${weight}::float as weight`;
 
+  const place = cityById(city)?.id ?? "finland";
+  // How rare a word is depends on the pages this person can get. "Deposit" is on the pages of every city.
+  const readable = `select search from passages join sources on sources.id = source_id where place in ('finland', '${place}')`;
+
   const query = sql<Found>`
     with wanted as (
       select word, max(weight) as weight
@@ -47,8 +52,8 @@ export async function search(db: Database, messages: Message[], city: string | n
       group by word
     ),
     valued as (
-      select wanted.word, wanted.weight * ln(1 + (select count(*) from passages) / known.ndoc::float) as value
-      from wanted join ts_stat('select search from passages') as known on known.word = wanted.word
+      select wanted.word, wanted.weight * ln(1 + (select count(*) from passages join sources on sources.id = source_id where place in ('finland', ${place})) / known.ndoc::float) as value
+      from wanted join ts_stat(${readable}) as known on known.word = wanted.word
     ),
     ranked as (
       select passages.id, sum(value * (
@@ -56,7 +61,7 @@ export async function search(db: Database, messages: Message[], city: string | n
         + 0.3 * ts_rank(to_tsvector('english', title), quote_literal(word)::tsquery)
       )) as score
       from passages join sources on sources.id = source_id join valued on search @@ quote_literal(word)::tsquery
-      where place in ('finland', ${city ?? "finland"})
+      where place in ('finland', ${place})
       group by passages.id
       order by score desc, passages.id
       limit ${LIMIT}
