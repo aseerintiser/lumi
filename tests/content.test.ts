@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { answers, contacts, meansReady, questions } from "@content/answers";
 import { cities, cityIn } from "@content/cities";
+import { placeFor } from "@content/places";
 import { covers, sources } from "@content/sources";
 import { goesTooFar } from "@/lib/reply/check";
 
@@ -47,4 +48,12 @@ it("knows a ready question when the city is in it", () => {
   expect(meansReady("How do I get a room in Oulu?")).toBe("room");
   expect(meansReady("When should I apply in Tampere")).toBe("when");
   expect(meansReady("How do I open a bank account in Turku?")).toBeNull();
+});
+
+it("sends other topics to the right official place, and housing to none", () => {
+  expect(placeFor("how do i open a bank account")?.name).toBe("InfoFinland");
+  expect(placeFor("Can I work 30 hours a week with my student permit?")?.url).toContain("migri.fi");
+  expect(placeFor("where can I see a doctor")?.url).toContain("yths.fi");
+  expect(placeFor("Can I pay the deposit by bank transfer?")).toBeNull();
+  expect(placeFor("Does the room have wifi?")).toBeNull();
 });

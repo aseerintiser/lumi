@@ -72,3 +72,9 @@ it("sends danger to people, and leaves everyday words alone", () => {
   for (const text of ["I have chest pain", "i can't breathe", "I want to die", "I feel very sick"]) expect(isUrgent(text)).toBe(true);
   for (const text of ["I am sick of waiting for an offer", "Where is the fire alarm?", "When should I apply?"]) expect(isUrgent(text)).toBe(false);
 });
+
+it("never lets Lumi speak as the office", () => {
+  const sentence = "You can send us an e-mail with the name of the person.";
+  expect(goesTooFar("You can send us an email with the name of the person.", sentence, "Keys")).toMatch(/office/);
+  expect(goesTooFar("You can send TOAS an email with the name of the person.", sentence, "Keys")).toBeNull();
+});

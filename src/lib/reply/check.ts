@@ -94,6 +94,8 @@ export function goesTooFar(text: string, sentence: string, heading: string) {
   const lost = FOR.find(([, words]) => words.test(line) && !words.test(said) && !words.test(plain(heading)));
   if (lost) return `it left out: ${lost[0]}`;
   if (/\bearliest\b/.test(line) && !/\b(earliest|(no|not|n't) (\w+ )?earlier|too early)\b/.test(said)) return "it left out: at the earliest";
+  // Lumi is not the office. "Email us" would send the person to the wrong place.
+  if (/\b(we|us|our|ours)\b/.test(said)) return "it spoke as if Lumi were the office";
   if (said.split(" ").length > MOST_WORDS) return "too much in one sentence";
   if (/https?:|www\.|@/.test(said)) return "a link or an address";
   return null;

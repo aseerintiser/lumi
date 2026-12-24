@@ -1,5 +1,6 @@
 import { answers, type Coming, contacts, questions, type Ready, topics } from "@content/answers";
 import { cities, cityById } from "@content/cities";
+import { type Place, placeFor } from "@content/places";
 import { covers, sources } from "@content/sources";
 import type { Fact, Reply, Situation, Steps } from "@/lib/reply/types";
 
@@ -24,6 +25,8 @@ export type View = {
   two?: { amount: string; title: string }[];
   extra?: "people" | "form" | "sofar" | "urgent" | "cities" | "coming" | "office" | "guide";
   office?: string;
+  /** The right official place for a question that is not about housing. */
+  place?: Place;
   question?: string | null;
   next: string[];
   /** The ready question this view answers. */
@@ -109,7 +112,7 @@ const lit = ({ sentence, key }: Fact) => (key && sentence.includes(key) ? senten
 const bold = ({ text, key }: Fact) => (text && key ? text.replace(key, `**${key}**`) : text);
 
 /** Turns a reply from the server into what the person sees. */
-export function sayReply(reply: Reply, steps: Steps | undefined, situation: Situation): View {
+export function sayReply(reply: Reply, steps: Steps | undefined, situation: Situation, asked = ""): View {
   const next = START.concat("wait");
   switch (reply.kind) {
     case "answer": {
@@ -146,6 +149,18 @@ export function sayReply(reply: Reply, steps: Steps | undefined, situation: Situ
     case "unavailable":
       return plain("I cannot answer typed questions right now. The questions below still work.", next, { lamp: "none" });
     case "not-found": {
+      const place = placeFor(asked);
+      if (place)
+        return {
+          text: `For now I only know housing, so I will not guess about ${place.about}. Look here: **${place.name}**.`,
+          lamp: "none",
+          status: "Not one of my topics yet",
+          proofs: [],
+          extra: "guide",
+          place,
+          next,
+          steps,
+        };
       const text = reply.notFound
         ? `I did not find **${reply.notFound}** on the official pages I read, so I will not guess.`
         : "I did not find an official answer to that, so I will not guess.";

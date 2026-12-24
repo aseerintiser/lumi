@@ -45,7 +45,7 @@ export function Extra({ view, last, situation, list, onChoose, onAsk }: Props) {
       return <div className="proof"><Go href={office.url}>Open the {office.short} website</Go></div>;
     }
     case "guide":
-      return <div className="proof"><Go href="https://www.infofinland.fi/en">Open InfoFinland, the official guide</Go></div>;
+      return <div className="proof"><Go href={view.place?.url ?? "https://www.infofinland.fi/en"}>Open {view.place?.name ?? "InfoFinland, the official guide"}</Go></div>;
     case "form":
       return <div className="proof">{form}</div>;
     case "people":

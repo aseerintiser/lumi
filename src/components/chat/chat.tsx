@@ -115,7 +115,7 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
     setSituation(known);
     setBusy(false);
     setWaiting(answer.reply.kind === "which-city" ? { text } : null);
-    say(sayReply(answer.reply, answer.steps, known), before);
+    say(sayReply(answer.reply, answer.steps, known, text), before);
   }
 
   function send(text: string, id?: string) {
