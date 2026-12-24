@@ -184,9 +184,15 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
     if (last) tell(last, now, [...before, { type: "you", text: questions[last]! }]);
   }
 
-  const mark = (index: number, checked: "yes" | "no") => {
-    setEntries(entries.map((entry, at) => (at === index && entry.type === "lumi" ? { ...entry, checked } : entry)));
-    setHeard(checked === "yes" ? "You checked this answer" : "Lumi took this answer back");
+  /** The first proof belongs to the answer itself. A "no" to an extra fact takes back only that fact. */
+  const mark = (index: number, proof: number, checked: "yes" | "no") => {
+    setEntries(
+      entries.map((entry, at) => {
+        if (at !== index || entry.type !== "lumi") return entry;
+        return proof ? { ...entry, marks: { ...entry.marks, [proof]: checked } } : { ...entry, checked };
+      }),
+    );
+    setHeard(checked === "yes" ? "You checked this" : "Lumi took this back");
     void fetch("/api/checked", { method: "POST", body: checked }).catch(() => undefined);
   };
 
@@ -310,7 +316,7 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
           city={situation.city}
           onClose={() => setOpen(null)}
           onMark={(answer: "yes" | "no") => {
-            mark(open.entry, answer);
+            mark(open.entry, open.proof, answer);
             setOpen(null);
           }}
         />
@@ -322,7 +328,7 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
 }
 
 function Answer({
-  entry: { view, checked, past },
+  entry: { view, checked, marks, past },
   last,
   contact,
   onCheck,
@@ -367,15 +373,24 @@ function Answer({
           <CheckLink checked={checked} label="Check it on the page" onClick={() => onCheck(0)} />
         </Card>
       )}
-      {!past && !back && !view.two && last && rest.map((proof, index) => (
-        <div key={index} className="more">
-          {proof.text && <p><Words text={proof.text} /></p>}
-          <Card proof={proof} last>
-            <p className={proof.sentence.length > 110 ? "official long" : "official"}><Official sentence={proof.sentence} /></p>
-            <CheckLink label="Check it on the page" onClick={() => onCheck(index + 1)} />
-          </Card>
-        </div>
-      ))}
+      {/* Only the main answer has a card. The proof of every extra fact is one tap away. */}
+      {!past && !back && !view.two && rest.length > 0 && (
+        <ul className="more">
+          {rest.map((proof, index) => {
+            const said = marks?.[index + 1];
+            if (said === "no") return <li key={index}><p>You took one fact back. Do not use it.</p></li>;
+            return (
+              <li key={index}>
+                {proof.text ? <p><Words text={proof.text} /></p> : <p className="official"><Official sentence={proof.sentence} /></p>}
+                <button className="old" onClick={() => onCheck(index + 1)}>
+                  <Icon name={said ? "check" : "find"} size={17} />
+                  {said ? "You checked this" : proof.text ? `See the ${proof.institution} sentence` : `See it on the ${proof.institution} page`}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       {last && view.question && !back && <p className="asks">{view.question}</p>}
       {children}
       {last && !past && (view.steps || view.ready) && (

@@ -27,3 +27,9 @@ it("offers only questions that Lumi can answer in that city", () => {
 it("takes an answer away on the screen when its proof is gone", () => {
   expect(sayReady("first", { city: "vaasa", coming: null }, { readAt: null, gone: ["vaasa first anyone"] })).toBeNull();
 });
+
+it("does not offer a question that was answered in other words", () => {
+  const situation = { city: "helsinki", coming: null };
+  const entries: Entry[] = [{ type: "you", text: "When should I apply in Helsinki?" }, { type: "lumi", view: sayReady("when", situation, page)! }];
+  expect(nextQuestions(entries, situation, page, 9)).not.toContain("when");
+});

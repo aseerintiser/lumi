@@ -38,7 +38,7 @@ export type Entry =
   | { type: "you"; text: string }
   | { type: "note"; text: string }
   | { type: "wait"; text: string }
-  | { type: "lumi"; view: View; checked?: "yes" | "no"; past?: string };
+  | { type: "lumi"; view: View; checked?: "yes" | "no"; /** What the person said about each extra fact. */ marks?: Record<number, "yes" | "no">; past?: string };
 
 export type Page = { readAt: string | null; gone: string[] };
 
@@ -208,7 +208,7 @@ export function soFar(entries: Entry[], situation: Situation, page: Page) {
 /** Up to three questions that make sense now and were not asked yet. */
 export function nextQuestions(entries: Entry[], situation: Situation, page: Page, most: number) {
   const last = entries.findLast((entry) => entry.type === "lumi");
-  const said = new Set(entries.flatMap((entry) => (entry.type === "you" ? [entry.text] : [])));
+  const said = new Set(entries.flatMap((entry) => (entry.type === "you" ? [entry.text] : entry.type === "lumi" && entry.view.ready && !entry.past ? [questions[entry.view.ready]!] : [])));
   const { city, coming } = situation;
   // Only questions that Lumi can answer for this city.
   const works = (id: string) =>
