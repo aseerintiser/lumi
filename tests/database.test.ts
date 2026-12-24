@@ -7,7 +7,7 @@ import type { Database } from "@/db/client";
 import { answers, checks, passages, sources } from "@/db/schema";
 import { takeOne, takeOneFor } from "@/db/usage";
 import type { Reading } from "@/lib/read-source";
-import { checkAnswers, refresh } from "@/lib/refresh";
+import { checkAnswers, neverRead, refresh } from "@/lib/refresh";
 
 let db: Database;
 
@@ -76,4 +76,13 @@ it("takes a ready answer away when its proof is gone, and gives it back when it 
   expect(await db.select({ found: answers.found }).from(answers)).toEqual([{ found: false }]);
   await refresh(db, [page], async () => reading("Rooms cost 10 euros."));
   expect(await checkAnswers(db, [ready])).toEqual([]);
+});
+
+it("finds pages that were never read, and reads them without losing the others", async () => {
+  await refresh(db, [page], async () => reading("Rooms cost 10 euros."));
+  const added = { ...page, id: "b", url: "https://example.org/b" };
+  expect(await neverRead(db, [page, added])).toEqual([added]);
+  await refresh(db, [added], async () => reading("Bring your own towels."), [page, added]);
+  expect(await neverRead(db, [page, added])).toEqual([]);
+  expect(await db.select({ id: sources.id }).from(sources).orderBy(sources.id)).toHaveLength(2);
 });

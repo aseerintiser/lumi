@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
-import { and, eq, gte, lt, notInArray, sql } from "drizzle-orm";
+import { and, eq, gte, isNotNull, lt, notInArray, sql } from "drizzle-orm";
 import type { Ready } from "@content/answers";
 import type { Source } from "@content/sources";
 import type { Database } from "@/db/client";
@@ -24,9 +24,15 @@ async function readAll(list: Source[], read: (source: Source) => Promise<Reading
   return list.map(({ id }) => readings.get(id)!);
 }
 
+/** Pages that were added today and have never been read. */
+export async function neverRead(db: Database, list: Source[]) {
+  const done = await db.select({ id: sources.id }).from(sources).where(isNotNull(sources.readAt));
+  return list.filter(({ id }) => !done.some((row) => row.id === id));
+}
+
 /** Reads every official page once and saves what changed. An unreadable page keeps its old text and date. */
-export async function refresh(db: Database, list: Source[], read: (source: Source) => Promise<Reading> = readSource) {
-  await db.delete(sources).where(notInArray(sources.id, list.map(({ id }) => id)));
+export async function refresh(db: Database, list: Source[], read: (source: Source) => Promise<Reading> = readSource, known = list) {
+  await db.delete(sources).where(notInArray(sources.id, known.map(({ id }) => id)));
 
   const readings = await readAll(list, read);
   const texts = withoutRepeats(readings.map(({ passages }) => passages));
