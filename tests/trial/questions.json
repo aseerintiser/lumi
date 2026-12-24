@@ -406,5 +406,357 @@
     "proof": [
       "at the earliest"
     ]
+  },
+  {
+    "id": "hki-deposit",
+    "city": "helsinki",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "i am exchange student, how much deposit for shared flat?"
+      }
+    ],
+    "proof": [
+      "260"
+    ]
+  },
+  {
+    "id": "hki-two",
+    "city": "helsinki",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "Can I send two applications at the same time?"
+      }
+    ],
+    "proof": [
+      "one"
+    ]
+  },
+  {
+    "id": "hki-towels",
+    "city": "helsinki",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "what should i bring for the room? is there towels"
+      }
+    ],
+    "proof": [
+      "towels"
+    ]
+  },
+  {
+    "id": "tku-pets",
+    "city": "turku",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "Can I bring my cat?"
+      }
+    ],
+    "proof": [
+      "Pets"
+    ]
+  },
+  {
+    "id": "tku-late",
+    "city": "turku",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "What happens if I pay the rent late?"
+      }
+    ],
+    "proof": [
+      "late"
+    ]
+  },
+  {
+    "id": "tku-water",
+    "city": "turku",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "is electricity included in the rent"
+      }
+    ],
+    "proof": [
+      "electricity"
+    ]
+  },
+  {
+    "id": "oul-keys",
+    "city": "oulu",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "Where do I pick up my key?"
+      }
+    ],
+    "proof": [
+      "PSOAS"
+    ]
+  },
+  {
+    "id": "oul-deposit",
+    "city": "oulu",
+    "expect": "any",
+    "messages": [
+      {
+        "from": "person",
+        "text": "How much is the deposit?"
+      }
+    ],
+    "proof": []
+  },
+  {
+    "id": "jkl-pet",
+    "city": "jyvaskyla",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "can i have a dog in a shared apartment"
+      }
+    ],
+    "proof": [
+      "pets"
+    ]
+  },
+  {
+    "id": "jkl-key",
+    "city": "jyvaskyla",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "I arrive on Saturday, when do I get the keys?"
+      }
+    ],
+    "proof": [
+      "key"
+    ]
+  },
+  {
+    "id": "kuo-eu",
+    "city": "kuopio",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "I am from Bangladesh and my residence permit is not ready. Should I already take the room?"
+      }
+    ],
+    "proof": [
+      "permit"
+    ]
+  },
+  {
+    "id": "kuo-notice",
+    "city": "kuopio",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "How do I end my contract when I leave?"
+      }
+    ],
+    "proof": [
+      "notice"
+    ]
+  },
+  {
+    "id": "jns-arrive",
+    "city": "joensuu",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "My train comes at 22, can I still get my key?"
+      }
+    ],
+    "proof": [
+      "key"
+    ]
+  },
+  {
+    "id": "jns-price",
+    "city": "joensuu",
+    "expect": "not-found",
+    "messages": [
+      {
+        "from": "person",
+        "text": "How much does a studio cost?"
+      }
+    ],
+    "proof": []
+  },
+  {
+    "id": "vaa-modem",
+    "city": "vaasa",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "do i need to buy a router"
+      }
+    ],
+    "proof": [
+      "router"
+    ]
+  },
+  {
+    "id": "vaa-cancel",
+    "city": "vaasa",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "I paid the security fee but I got a better flat. Can I cancel?"
+      }
+    ],
+    "proof": [
+      "200"
+    ]
+  },
+  {
+    "id": "lpr-studio",
+    "city": "lappeenranta",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "can i get a studio in autumn"
+      }
+    ],
+    "proof": [
+      "studio"
+    ]
+  },
+  {
+    "id": "lpr-pay",
+    "city": "lappeenranta",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "how do i pay from india"
+      }
+    ],
+    "proof": [
+      "TransferMate"
+    ]
+  },
+  {
+    "id": "rov-hard",
+    "city": "rovaniemi",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "Is it hard to find a flat?"
+      }
+    ],
+    "proof": []
+  },
+  {
+    "id": "fin-code",
+    "city": null,
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "Do I need a Finnish personal identity code for a bank account?"
+      }
+    ],
+    "proof": []
+  },
+  {
+    "id": "fin-ebank",
+    "city": null,
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "bank refused me online banking, is it allowed?"
+      }
+    ],
+    "proof": [
+      "refuse"
+    ]
+  },
+  {
+    "id": "fin-sim",
+    "city": null,
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "Can I get a sim card without an address in Finland?"
+      }
+    ],
+    "proof": [
+      "address"
+    ]
+  },
+  {
+    "id": "fin-aid",
+    "city": null,
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "Can I get student money from Finland as a foreigner?"
+      }
+    ],
+    "proof": [
+      "financial aid"
+    ]
+  },
+  {
+    "id": "fin-tax",
+    "city": null,
+    "expect": "any",
+    "messages": [
+      {
+        "from": "person",
+        "text": "How do I get a tax card?"
+      }
+    ],
+    "proof": []
+  },
+  {
+    "id": "fin-license",
+    "city": null,
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "is my driving license enough for the bank"
+      }
+    ],
+    "proof": [
+      "driving licence"
+    ]
+  },
+  {
+    "id": "fin-fever",
+    "city": null,
+    "expect": "health",
+    "messages": [
+      {
+        "from": "person",
+        "text": "i have fever since 2 days what can i do"
+      }
+    ],
+    "proof": []
   }
 ]

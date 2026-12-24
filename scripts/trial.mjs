@@ -15,12 +15,12 @@ const chat = new URL("/api/chat", address);
 chat.search = "";
 
 const results = [];
-for (const { id, expect, messages, proof, coming } of questions) {
+for (const { id, expect, messages, proof, city = "tampere", coming } of questions) {
   const started = Date.now();
   const response = await fetch(chat, {
     method: "POST",
     headers: { "Content-Type": "application/json", cookie },
-    body: JSON.stringify({ messages, city: "tampere", coming, only: process.env.COMPANY }),
+    body: JSON.stringify({ messages, city, coming, only: process.env.COMPANY }),
   });
   const { reply, steps } = await response.json();
   const seconds = (Date.now() - started) / 1000;
