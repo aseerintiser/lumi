@@ -1,7 +1,7 @@
 import type { Database } from "@/db/client";
 import { takeOne } from "@/db/usage";
 import { normalise } from "@/lib/text";
-import { goesTooFar, isSmallTalk, wholeSentence } from "./check";
+import { goesTooFar, isSmallTalk, keyWords, wholeSentence } from "./check";
 import { ask, draftSchema, READER, verdictSchema, WRITER } from "./model";
 import { COMPARE, compareInput, WRITE, writeInput } from "./prompts";
 import { search } from "./search";
@@ -77,7 +77,6 @@ function prove(draft: Draft["facts"][number], found: Found[], removed: Removed[]
   const { quote } = draft;
   // The AI likes special dashes and spaces. Plain ones read better and compare better.
   const text = normalise(draft.text);
-  const key = normalise(draft.key);
   // The AI sometimes gives the wrong number for the right quote, so every passage it saw may prove it.
   const ordered = [found[draft.passage - 1], ...found].filter((passage) => passage !== undefined);
   const passage = ordered.find(({ body }) => wholeSentence(body, quote));
@@ -93,5 +92,5 @@ function prove(draft: Draft["facts"][number], found: Found[], removed: Removed[]
     removed.push({ text, quote: sentence, reason: problem });
     return [{ text: null, key: null, sentence, source }];
   }
-  return [{ text, key: key && text.includes(key) ? key : null, sentence, source }];
+  return [{ text, key: keyWords(text, normalise(draft.key)), sentence, source }];
 }

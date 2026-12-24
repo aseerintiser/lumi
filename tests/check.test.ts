@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { goesTooFar, isSmallTalk, wholeSentence } from "@/lib/reply/check";
+import { goesTooFar, isSmallTalk, keyWords, wholeSentence } from "@/lib/reply/check";
 import { isUrgent } from "@/lib/reply/urgent";
 
 const far = (text: string, sentence: string) => goesTooFar(text, sentence, "") !== null;
@@ -18,6 +18,12 @@ it("stops numbers, dates and strong words that the sentence does not have", () =
   expect(far("You will surely get a room in 3 to 6 weeks.", "An offer will be sent approximately within 3-6 weeks after applying.")).toBe(true);
   expect(far("You must apply 1 to 2 months before.", "You can fill in the application 1-2 months before your arrival.")).toBe(true);
   expect(far("Families cannot apply.", "Families can apply with this form.")).toBe(true);
+});
+
+it("chooses what to show in bold", () => {
+  expect(keyWords("Apply one or two months before you arrive.", "")).toBe("one or two months");
+  expect(keyWords("The deposit is 300 €.", "wrong words")).toBe("300 €");
+  expect(keyWords("Send your own application.", "own application")).toBe("own application");
 });
 
 it("stops a rule that no longer says who or what it is for", () => {

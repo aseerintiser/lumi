@@ -258,5 +258,127 @@
       }
     ],
     "proof": []
+  },
+  {
+    "id": "new-keys",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "My train arrives at midnight. Who can take my keys for me?"
+      }
+    ],
+    "proof": [
+      "authorize your tutor"
+    ]
+  },
+  {
+    "id": "new-late-rent",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "What day of the month do I pay the rent?"
+      }
+    ],
+    "proof": [
+      "6th"
+    ]
+  },
+  {
+    "id": "new-gender",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "Will I live with girls or boys in a shared flat?"
+      }
+    ],
+    "proof": [
+      "same gender"
+    ]
+  },
+  {
+    "id": "new-cancel",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "I paid the deposit but now I dont come to Finland. Can I cancel?"
+      }
+    ],
+    "proof": [
+      "cannot be cancelled"
+    ]
+  },
+  {
+    "id": "new-studio-wait",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "how long is the queue for a studio"
+      }
+    ],
+    "proof": [
+      "6 months"
+    ]
+  },
+  {
+    "id": "new-electricity",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "Is electricity included?"
+      }
+    ],
+    "proof": [
+      "electricity"
+    ]
+  },
+  {
+    "id": "new-parking",
+    "expect": "any",
+    "messages": [
+      {
+        "from": "person",
+        "text": "Do I get a free parking place with my room?"
+      }
+    ],
+    "proof": []
+  },
+  {
+    "id": "new-visa",
+    "expect": "not-found",
+    "messages": [
+      {
+        "from": "person",
+        "text": "Can I work 30 hours a week with my student permit?"
+      }
+    ],
+    "proof": []
+  },
+  {
+    "id": "new-finnish",
+    "expect": "any",
+    "messages": [
+      {
+        "from": "person",
+        "text": "Miten haen asuntoa?"
+      }
+    ],
+    "proof": []
+  },
+  {
+    "id": "new-moon",
+    "expect": "any",
+    "messages": [
+      {
+        "from": "person",
+        "text": "Is Lumi Palace a TOAS building? How much does it cost?"
+      }
+    ],
+    "proof": []
   }
 ]

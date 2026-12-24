@@ -46,10 +46,10 @@ const object = (properties: Record<string, object>) => ({
 export const draftSchema: Schema = {
   name: "reply",
   schema: object({
+    notFound: text,
     kind: { type: "string", enum: ["answer", "talk", "none"] },
     opening: text,
     facts: { type: "array", items: object({ text, key: text, passage: { type: "integer" }, quote: text }) },
-    notFound: text,
     question: text,
   }),
 };

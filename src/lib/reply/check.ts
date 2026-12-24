@@ -27,6 +27,7 @@ const months = (text: string) => MONTHS.filter((month) => new RegExp(month === "
 const STRONG: [RegExp, RegExp][] = [
   [/\b(must|have to|has to|required?|obligat\w*)\b/, /\b(must|have to|has to|need(s|ed)?|requir\w+|obligat\w+|shall|only)\b/],
   [/\b(never|not|no|cannot|can't|don't|doesn't|won't|without)\b/, /\b(never|not|no|none|cannot|can't|don't|doesn't|won't|without|un\w+|only|except\w*|neither|nor)\b/],
+  [/\b(should|recommend\w*|best to)\b/, /\b(should|recommend\w*|please|must|have to|has to|need(s|ed)?|requir\w+)\b/],
   [/\bonly\b/, /\b(only|single|just|1)\b/],
   [/\b(always|every|all)\b/, /\b(always|every|all|each|any)\b/],
   [/\b(surely|guarantee\w*|definitely|certainly|promise\w*)\b/, /\b(surely|guarantee\w*|definitely|certainly|promise\w*)\b/],
@@ -42,6 +43,9 @@ const FOR: [string, RegExp][] = [
   ["exchange students", /\bexchange\b/],
   ["PhD students", /\b(phd|doctoral)\b/],
 ];
+
+/** A long sentence can hide a claim that its proof does not have. */
+const MOST_WORDS = 28;
 
 /** Finds the whole official sentence around a quote, so a small "no" at its start can never be cut off. */
 export function wholeSentence(body: string, quote: string) {
@@ -74,6 +78,7 @@ export function goesTooFar(text: string, sentence: string, heading: string) {
   // The heading may say it for Lumi, because the heading is shown beside the sentence.
   const lost = FOR.find(([, words]) => words.test(line) && !words.test(said) && !words.test(plain(heading)));
   if (lost) return `it left out: ${lost[0]}`;
+  if (said.split(" ").length > MOST_WORDS) return "too much in one sentence";
   if (/https?:|www\.|@/.test(said)) return "a link or an address";
   return null;
 }
@@ -81,4 +86,10 @@ export function goesTooFar(text: string, sentence: string, heading: string) {
 /** Small talk may be kind and may ask. Numbers, links, promises and a quick "yes" are not small talk. */
 export function isSmallTalk(text: string) {
   return !/^(yes|yeah|sure|of course|no|absolutely)\b|\d|https?:|www\.|@|\b(must|guarantee\w*|deposit|rent is|free of charge)\b/i.test(text.trim());
+}
+
+/** The words to show in bold: the ones the AI chose, or else the first amount or time. */
+export function keyWords(text: string, chosen: string) {
+  if (chosen && chosen.split(" ").length <= 7 && text.includes(chosen)) return chosen;
+  return /(?:€ ?\d+|\d+ ?€|\d+ euros?|(?:\d+(?:-| to | or )?\d*|one|two|three|six)(?: or two| to two)? (?:academic )?(?:days?|weeks?|months?|years?))/i.exec(text)?.[0] ?? null;
 }
