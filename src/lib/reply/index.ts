@@ -1,3 +1,5 @@
+import { cityIn } from "@content/cities";
+import { covers } from "@content/sources";
 import type { Database } from "@/db/client";
 import { takeOne } from "@/db/usage";
 import { normalise } from "@/lib/text";
@@ -5,7 +7,7 @@ import { goesTooFar, isSmallTalk, keyWords, wholeSentence } from "./check";
 import { ask, draftShape, type Service, SERVICES, type Shape, verdictShape } from "./model";
 import { COMPARE, compareInput, WRITE, writeInput } from "./prompts";
 import { search } from "./search";
-import type { Draft, Fact, Found, Message, Removed, Reply } from "./types";
+import type { Draft, Fact, Found, Message, Removed, Reply, Situation, Steps } from "./types";
 import { isUrgent } from "./urgent";
 
 type Options = {
@@ -15,18 +17,33 @@ type Options = {
   only?: Service["company"];
 };
 
-export type Result = { reply: Reply; removed: Removed[]; found: Found[] };
+export type Result = { reply: Reply; situation: Situation; steps: Steps };
 
-export async function answer(db: Database, messages: Message[], options: Options = {}): Promise<Result> {
-  const end = (reply: Reply, found: Found[] = [], removed: Removed[] = []): Result => ({ reply, found, removed });
+/** Words that show the question is about a home. Homes differ from city to city. */
+const HOUSING = /\b(room|roommate|apartment|flat|studio|hous(e|ing)|home|dorm\w*|accommodation|rent\w*|deposit|tenan\w+|landlord|furni\w+|move in|keys?|live (in|with|there|together)|place to (live|stay)|apply|application)\b/i;
 
-  if (isUrgent(messages.at(-1)?.text ?? "")) return end({ kind: "urgent" });
+export async function answer(db: Database, messages: Message[], given: Situation, options: Options = {}): Promise<Result> {
+  const started = Date.now();
+  const last = messages.at(-1)?.text ?? "";
+  // A city in the message wins over the one chosen before.
+  const situation = { ...given, city: cityIn(last)?.id ?? given.city };
+  const steps: Steps = { searched: [], writer: null, reader: null, removed: [], seconds: 0 };
+  const { removed } = steps;
+  const end = (reply: Reply): Result => ({ reply, situation, steps: { ...steps, seconds: (Date.now() - started) / 1000 } });
 
-  const found = await search(db, messages);
-  const draft = await askInTurn(db, "write", WRITE, writeInput(messages, found, new Date()), draftShape, options);
-  if (typeof draft === "string") return end({ kind: draft }, found);
+  if (isUrgent(last)) return end({ kind: "urgent" });
+  if (HOUSING.test(last)) {
+    if (!situation.city) return end({ kind: "which-city" });
+    if (!covers(situation.city)) return end({ kind: "elsewhere", city: situation.city });
+  }
 
-  const removed: Removed[] = [];
+  const found = await search(db, messages, situation.city);
+  steps.searched = found.map(({ title, heading }) => ({ title, heading }));
+  const writing = await askInTurn(db, "write", WRITE, writeInput(messages, found, situation, new Date()), draftShape, options);
+  if (typeof writing === "string") return end({ kind: writing });
+  const draft = writing.value;
+  steps.writer = writing.model;
+
   const talk = (text: string) => {
     if (!text.trim()) return null;
     if (isSmallTalk(text)) return text.trim();
@@ -35,20 +52,21 @@ export async function answer(db: Database, messages: Message[], options: Options
   };
   let opening = talk(draft.opening);
   const question = talk(draft.question);
-  const notFound = missingName(draft.notFound, messages.at(-1)!.text, found);
+  const notFound = missingName(draft.notFound, last, found);
 
   // A building that is on no page gets a clear answer, not facts about something else.
-  if (notFound) return end({ kind: "not-found", notFound }, found, removed);
+  if (notFound) return end({ kind: "not-found", notFound });
 
   let facts = draft.kind === "answer" ? draft.facts.slice(0, 3).flatMap((fact) => prove(fact, found, removed)) : [];
-  if (draft.kind === "answer" && !facts.length) return end({ kind: "not-found", notFound: null }, found, removed);
-  if (draft.kind === "none") return end({ kind: "not-found", notFound: null }, found, removed);
+  if (draft.kind === "answer" && !facts.length) return end({ kind: "not-found", notFound: null });
+  if (draft.kind === "none") return end({ kind: "not-found", notFound: null });
 
   // The second AI reads what is left. Without its yes, only the official sentence stays.
   if (opening || facts.some(({ text }) => text)) {
     const compared = facts.filter(({ text }) => text);
     const asked = await askInTurn(db, "compare", COMPARE, compareInput(compared, opening ?? ""), verdictShape, options);
-    const verdict = typeof asked === "string" ? null : asked;
+    const verdict = typeof asked === "string" ? null : asked.value;
+    if (typeof asked !== "string") steps.reader = asked.model;
     if (opening && verdict?.talkHasFact !== false) {
       removed.push({ text: opening, quote: "", reason: "the second AI saw a fact in the small talk" });
       opening = null;
@@ -64,8 +82,8 @@ export async function answer(db: Database, messages: Message[], options: Options
     facts.sort((a, b) => Number(!a.text) - Number(!b.text));
   }
 
-  if (draft.kind === "talk") return end(opening ? { kind: "talk", text: opening } : { kind: "not-found", notFound: null }, found, removed);
-  return end({ kind: "answer", opening, facts, question }, found, removed);
+  if (draft.kind === "talk") return end(opening ? { kind: "talk", text: opening } : { kind: "not-found", notFound: null });
+  return end({ kind: "answer", opening, facts, question });
 }
 
 /** Asks the first company, and the backup when the first has no allowance left, is down or answers nonsense. */
@@ -76,14 +94,14 @@ async function askInTurn<T>(
   user: string,
   shape: Shape<T>,
   { call = ask, only }: Options,
-): Promise<T | "limit" | "unavailable"> {
+): Promise<{ value: T; model: string } | "limit" | "unavailable"> {
   let tried = false;
   for (const service of SERVICES[job] as Service[]) {
     if (only && service.company !== only) continue;
     if (!(await takeOne(db, `${job}:${service.company}`, service.daily))) continue;
     tried = true;
     const value = await call(service, system, user, shape);
-    if (value) return value;
+    if (value) return { value, model: service.model };
   }
   return tried ? "unavailable" : "limit";
 }

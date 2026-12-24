@@ -18,7 +18,7 @@ beforeAll(async () => {
   const practice = drizzle(new PGlite());
   await migrate(practice, { migrationsFolder: "drizzle" });
   db = practice;
-  const source = { id: "a", institution: "Office", title: "Rooms", url: "https://example.org/a", sentence: "" };
+  const source = { id: "a", institution: "Office", place: "tampere", title: "Rooms", url: "https://example.org/a", sentence: "" };
   await refresh(db, [source], async () => ({
     result: "found",
     status: 200,
@@ -26,7 +26,7 @@ beforeAll(async () => {
   }));
 });
 
-const best = async (...said: string[]) => (await search(db, said.map((text) => ({ from: "person", text }))))[0]?.body;
+const best = async (...said: string[]) => (await search(db, said.map((text) => ({ from: "person", text })), "tampere"))[0]?.body;
 
 it("knows that people and offices use different words", async () => {
   expect(await best("When should I apply?")).toBe(bodies[0]);
@@ -38,6 +38,11 @@ it("uses the messages before a short question", async () => {
 });
 
 it("finds nothing for words that are on no page, and is safe with strange signs", async () => {
-  expect(await search(db, [{ from: "person", text: "football" }])).toEqual([]);
-  expect(await search(db, [{ from: "person", text: "'); drop table passages; -- & | ! :*" }])).toEqual([]);
+  expect(await search(db, [{ from: "person", text: "football" }], "tampere")).toEqual([]);
+  expect(await search(db, [{ from: "person", text: "'); drop table passages; -- & | ! :*" }], "tampere")).toEqual([]);
+});
+
+it("never uses a page about another city", async () => {
+  expect(await search(db, [{ from: "person", text: "When should I apply?" }], "turku")).toEqual([]);
+  expect(await search(db, [{ from: "person", text: "When should I apply?" }], null)).toEqual([]);
 });

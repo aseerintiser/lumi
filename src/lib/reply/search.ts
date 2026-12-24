@@ -26,9 +26,10 @@ const LIMIT = 7;
 
 /**
  * Finds the best passages. Rare words count more than common ones, so "duvet" helps more than "apartment".
+ * It looks only at pages about all of Finland and about the person's own city.
  * The last message counts most, and the ones before it help with "and for my wife?".
  */
-export async function search(db: Database, messages: Message[]): Promise<Found[]> {
+export async function search(db: Database, messages: Message[], city: string | null): Promise<Found[]> {
   const said = messages.filter(({ from }) => from === "person").map(({ text }) => text);
   const last = said.at(-1) ?? "";
   const before = said.slice(-3, -1).join(" ");
@@ -51,6 +52,7 @@ export async function search(db: Database, messages: Message[]): Promise<Found[]
         + 0.3 * ts_rank(to_tsvector('english', title), quote_literal(word)::tsquery)
       )) as score
       from passages join sources on sources.id = source_id join valued on search @@ quote_literal(word)::tsquery
+      where place in ('finland', ${city ?? "finland"})
       group by passages.id
       order by score desc, passages.id
       limit ${LIMIT}

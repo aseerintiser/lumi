@@ -4,10 +4,10 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeEach, expect, it } from "vitest";
 import type { Database } from "@/db/client";
-import { checks, passages, sources } from "@/db/schema";
-import { takeOne } from "@/db/usage";
+import { answers, checks, passages, sources } from "@/db/schema";
+import { takeOne, takeOneFor } from "@/db/usage";
 import type { Reading } from "@/lib/read-source";
-import { refresh } from "@/lib/refresh";
+import { checkAnswers, refresh } from "@/lib/refresh";
 
 let db: Database;
 
@@ -17,7 +17,7 @@ beforeEach(async () => {
   db = practice;
 });
 
-const page = { id: "a", institution: "Office", title: "Rooms", url: "https://example.org/rooms", sentence: "Rooms cost 10 euros." };
+const page = { id: "a", institution: "Office", place: "tampere", title: "Rooms", url: "https://example.org/rooms", sentence: "Rooms cost 10 euros." };
 const reading = (...bodies: string[]): Reading => ({
   result: "found",
   status: 200,
@@ -61,4 +61,19 @@ it("stops at the daily limit, even when many ask at once", async () => {
   const results = await Promise.all(Array.from({ length: 6 }, () => takeOne(db, "refresh", 3)));
   expect(results.filter(Boolean)).toHaveLength(3);
   expect(await takeOne(db, "replies", 1)).toBe(true);
+});
+
+it("gives every visitor an own limit", async () => {
+  expect([await takeOneFor(db, "a", 1), await takeOneFor(db, "a", 1), await takeOneFor(db, "b", 1)]).toEqual([true, false, true]);
+});
+
+it("takes a ready answer away when its proof is gone, and gives it back when it returns", async () => {
+  const ready = { id: "cost", city: "tampere", coming: "anyone" as const, text: "", source: "a", heading: "Prices", sentence: "Rooms cost [10 euros].", next: [] };
+  await refresh(db, [page], async () => reading("Rooms cost 10 euros."));
+  expect(await checkAnswers(db, [ready])).toEqual([]);
+  await refresh(db, [page], async () => reading("Rooms cost 12 euros."));
+  expect(await checkAnswers(db, [ready])).toEqual(["tampere cost anyone"]);
+  expect(await db.select({ found: answers.found }).from(answers)).toEqual([{ found: false }]);
+  await refresh(db, [page], async () => reading("Rooms cost 10 euros."));
+  expect(await checkAnswers(db, [ready])).toEqual([]);
 });

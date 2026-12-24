@@ -18,7 +18,7 @@ beforeEach(async () => {
   const practice = drizzle(new PGlite());
   await migrate(practice, { migrationsFolder: "drizzle" });
   db = practice;
-  await refresh(db, [{ id: "a", institution: "Office", title: "Rooms", url: "https://example.org/a", sentence }], async () => ({
+  await refresh(db, [{ id: "a", institution: "Office", place: "tampere", title: "Rooms", url: "https://example.org/a", sentence }], async () => ({
     result: "found",
     status: 200,
     passages: [{ heading: "Deposit", body: `Good to know\n${sentence} Keys come later.` }],
@@ -30,7 +30,7 @@ const yes = { difference: "none", misleads: false };
 /** Stands in for both AIs, so the tests need no key. */
 const pretend = (draft: Partial<Draft>, verdict: unknown = { talkHasFact: false, pairs: [yes] }) =>
   vi.fn(async (_: Service, system: string) => (system === COMPARE ? verdict : { kind: "answer", opening: "", facts: [], notFound: "", question: "", ...draft })) as never;
-const ask = (text: string, call: never) => answer(db, [{ from: "person", text }], { call });
+const ask = (text: string, call: never) => answer(db, [{ from: "person", text }], { city: "tampere", coming: "alone" }, { call });
 const fact = { text: "The deposit is 200 euros.", key: "200 euros", passage: 1, quote: sentence };
 
 it("answers with the official sentence beside its own words", async () => {
@@ -102,4 +102,22 @@ it("accepts only answers in the right shape", () => {
   expect(draftShape.fits(draft)).toBe(true);
   expect(draftShape.fits({ ...draft, facts: [{ text: "No proof" }] })).toBe(false);
   expect(draftShape.fits({ ...draft, kind: "other" })).toBe(false);
+});
+
+it("asks for the city first, hears it in the message, and is honest about cities it does not know", async () => {
+  const call = pretend({ facts: [fact] });
+  const from = (text: string, city: string | null) => answer(db, [{ from: "person", text }], { city, coming: null }, { call });
+  expect((await from("How much is the deposit?", null)).reply).toEqual({ kind: "which-city" });
+  expect((await from("How do I get a room in Vaasa?", "tampere")).reply).toEqual({ kind: "elsewhere", city: "vaasa" });
+  expect(call).not.toHaveBeenCalled();
+  const heard = await from("How much is the deposit in Tampere?", null);
+  expect(heard.situation.city).toBe("tampere");
+  expect(heard.reply).toMatchObject({ kind: "answer" });
+});
+
+it("keeps the steps, with what was stopped and why", async () => {
+  const { steps } = await ask("How much is the deposit?", pretend({ facts: [{ ...fact, text: "The deposit is 100 euros." }] }));
+  expect(steps.searched).toEqual([{ title: "Rooms", heading: "Deposit" }]);
+  expect(steps.writer).toBe("openai/gpt-oss-120b");
+  expect(steps.removed).toEqual([{ text: "The deposit is 100 euros.", quote: sentence, reason: "a number that is not in the sentence" }]);
 });

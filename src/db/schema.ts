@@ -1,5 +1,5 @@
 import { type SQL, sql } from "drizzle-orm";
-import { customType, date, index, integer, pgTable, primaryKey, text, timestamp, unique } from "drizzle-orm/pg-core";
+import { boolean, customType, date, index, integer, pgTable, primaryKey, text, timestamp, unique } from "drizzle-orm/pg-core";
 
 const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
 const when = (name: string) => timestamp(name, { withTimezone: true });
@@ -8,6 +8,8 @@ const when = (name: string) => timestamp(name, { withTimezone: true });
 export const sources = pgTable("sources", {
   id: text().primaryKey(),
   institution: text().notNull(),
+  /** "finland", or the one city the page is about. */
+  place: text().notNull().default("finland"),
   title: text().notNull(),
   url: text().notNull().unique(),
   /** found, changed, not-allowed or unreachable. Empty before the first visit. */
@@ -38,16 +40,14 @@ export const passages = pgTable(
   (table) => [unique().on(table.sourceId, table.position), index().using("gin", table.search)],
 );
 
-/** The ready questions. They are written in content/ and copied here. */
+/** The ready answers are written in content/. Here Lumi remembers if each proof is still on its page. */
 export const answers = pgTable("answers", {
+  /** City, question and situation, such as "tampere when alone". */
   id: text().primaryKey(),
-  question: text().notNull(),
-  /** anyone, alone or family. */
-  situation: text().notNull(),
-  reply: text().notNull(),
-  /** Empty when no official page has the answer. */
-  sourceId: text("source_id").references(() => sources.id),
-  sentence: text(),
+  sourceId: text("source_id").notNull().references(() => sources.id, { onDelete: "cascade" }),
+  sentence: text().notNull(),
+  found: boolean().notNull(),
+  checkedAt: when("checked_at").notNull().defaultNow(),
 });
 
 /** One line for every nightly visit to a page. */
@@ -64,4 +64,14 @@ export const usage = pgTable(
   "usage",
   { day: date().notNull(), kind: text().notNull(), count: integer().notNull() },
   (table) => [primaryKey({ columns: [table.day, table.kind] })],
+);
+
+/**
+ * Stops one visitor from using all the free AI replies of a day.
+ * "who" is a scrambled form of the address, different every day, and the row is deleted the next day.
+ */
+export const visitors = pgTable(
+  "visitors",
+  { day: date().notNull(), who: text().notNull(), count: integer().notNull() },
+  (table) => [primaryKey({ columns: [table.day, table.who] })],
 );

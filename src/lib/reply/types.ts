@@ -33,13 +33,29 @@ export type Fact = {
   source: Pick<Found, "institution" | "title" | "url" | "heading" | "readAt">;
 };
 
-/** For tests and for previews. A visitor never receives it. */
+/** What the person told Lumi about their situation. Empty until they say it. */
+export type Situation = { city: string | null; coming: "alone" | "family" | null };
+
+/** Something the AI wrote that did not pass. It is shown only in the view "How Lumi checked this". */
 export type Removed = { text: string; quote: string; reason: string };
 
 export type Reply =
   | { kind: "answer"; opening: string | null; facts: Fact[]; question: string | null }
   | { kind: "talk"; text: string }
   | { kind: "not-found"; notFound: string | null }
+  /** The answer depends on the city, and we do not know it yet. */
+  | { kind: "which-city" }
+  /** A city where Lumi has no housing pages yet. */
+  | { kind: "elsewhere"; city: string }
   | { kind: "urgent" }
   | { kind: "limit" }
   | { kind: "unavailable" };
+
+/** The steps behind one reply, for the view "How Lumi checked this". */
+export type Steps = {
+  searched: { title: string; heading: string }[];
+  writer: string | null;
+  reader: string | null;
+  removed: Removed[];
+  seconds: number;
+};

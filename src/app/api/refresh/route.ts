@@ -1,8 +1,9 @@
 import { revalidateTag } from "next/cache";
+import { answers } from "@content/answers";
 import { sources } from "@content/sources";
 import { database } from "@/db/client";
 import { takeOne } from "@/db/usage";
-import { refresh } from "@/lib/refresh";
+import { checkAnswers, refresh } from "@/lib/refresh";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -12,6 +13,7 @@ export async function GET() {
   const db = database();
   if (!(await takeOne(db, "refresh", 3))) return Response.json({ message: "Already done today." }, { status: 429 });
   const report = await refresh(db, sources);
+  const withoutProof = await checkAnswers(db, answers);
   revalidateTag("sources", { expire: 0 });
-  return Response.json({ ok: report.every(({ result }) => result === "found"), report });
+  return Response.json({ ok: report.every(({ result }) => result === "found") && !withoutProof.length, report, withoutProof });
 }

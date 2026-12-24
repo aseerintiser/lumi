@@ -1,106 +1,126 @@
 /* Same names and values as the "Lumi chat" colours in Figma. */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --background: #f4f7fb;
   --text: #111c33;
-  --text-quiet: #4a5670;
+  --quiet: #4a5670;
+  --you: #dce7fa;
+  --dock: #fff;
+  --line: #c9d4e3;
+  --box: #74849e;
+  --chip: #e4ecfb;
+  --chip-over: #cfdef9;
+  --link: #1b4ed1;
+  --card: #fff;
+  --card-text: #111c33;
+  --card-quiet: #4a5670;
+  --card-line: #d5deea;
+  --send: #111c33;
+  --send-icon: #fff;
+  --light: #ffd983;
+  --focus: #1b4ed1;
+  --panel: #fff;
+  --good: #0a6b49;
+  --bad: #a3281b;
   --night: #14213d;
-  --on-night: #ffffff;
-  --on-night-quiet: #b9c6de;
+  --hill: #2a3b60;
+  --institution: #1b4ed1;
   --dot: #ee9a2e;
   --sans: "Rubik Variable", system-ui, sans-serif;
   --serif: "Source Serif 4 Variable", Georgia, serif;
+  --side: max(20px, calc(50% - 320px));
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #14203a;
-    --text: #f1f5fb;
-    --text-quiet: #b9c6de;
-    --dot: #ffc65c;
-  }
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #14203a;
+  --text: #f1f5fb;
+  --quiet: #b9c6de;
+  --you: #31467a;
+  --dock: #1b2a4c;
+  --line: #33466f;
+  --box: #8597b8;
+  --chip: #2a3c66;
+  --chip-over: #374d81;
+  --link: #a9c4ff;
+  --card: #fbf0d8;
+  --card-quiet: #4f5464;
+  --card-line: #fbf0d8;
+  --send: #eaf0fa;
+  --send-icon: #111c33;
+  --light: #ffd06e;
+  --focus: #a9c4ff;
+  --panel: #22335a;
+  --good: #7fdcb4;
+  --bad: #ffb3a6;
+  --dot: #ffc65c;
 }
 
 * {
   box-sizing: border-box;
   margin: 0;
+  min-width: 0;
 }
 
 body {
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
   background: var(--background);
   color: var(--text);
-  font: 400 1.156rem/1.48 var(--sans);
+  font: 400 1.03rem/1.48 var(--sans);
   -webkit-font-smoothing: antialiased;
 }
 
-.opening {
-  --dot: #ffc65c;
-  background: var(--night);
-  color: var(--on-night);
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
 }
 
-.bar {
-  height: 60px;
-  padding: 0 20px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 0.906rem;
-  color: var(--on-night-quiet);
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
 }
 
-.bar svg {
-  color: var(--on-night);
+svg {
+  display: block;
+  flex: none;
+  overflow: visible;
 }
 
-.scene {
-  height: min(51.3vw, 238px);
-  margin-top: 28px;
-  background: url("/brand/opening-scene.svg") center bottom / auto 100% no-repeat;
-}
-
-main {
-  flex: 1;
-  width: 100%;
-  max-width: 680px;
-  margin: 0 auto;
-  padding: 26px 20px 40px;
-}
-
-h1 {
-  font-size: 2rem;
+b,
+h1,
+h2,
+h3,
+h4 {
   font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.022em;
 }
 
-main p {
-  margin-top: 12px;
-  text-wrap: pretty;
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
-.quiet,
-footer {
-  color: var(--text-quiet);
+.whole {
+  white-space: nowrap;
 }
 
-footer {
-  padding: 16px 20px 24px;
-  text-align: center;
-  font-size: 0.906rem;
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
-@media (min-width: 900px) {
-  main {
-    padding-top: 40px;
-  }
-  h1 {
-    font-size: 2.5rem;
-  }
-  body {
-    font-size: 1.25rem;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

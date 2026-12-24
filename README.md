@@ -8,7 +8,7 @@ Lumi answers in simple words. Under each fact it shows the exact sentence from t
 
 ## Status
 
-The base is ready. The chat is being built, starting with student housing in Tampere.
+The chat works at https://lumi.aseer.design for student housing in Tampere. More cities and topics come next. Search engines cannot see the site yet.
 
 ## Run it
 
@@ -21,7 +21,7 @@ npm run dev
 
 Then open http://localhost:3000.
 
-The page works without a database. The live version uses Postgres on Neon, and `.env.example` lists the settings.
+The ready questions work without a database or an AI key. Typed questions need both, and `.env.example` lists the settings.
 
 `npm run check` looks for leaked keys, then runs the code rules, the tests and a full build. GitHub runs the same check after every change.
 
@@ -29,11 +29,13 @@ The page works without a database. The live version uses Postgres on Neon, and `
 
 | Folder | What is inside |
 | --- | --- |
-| `content/` | The official pages Lumi may use |
+| `content/` | The official pages Lumi may use, the cities and the ready answers |
 | `drizzle/` | The SQL that creates the database tables |
 | `src/app/` | The pages people see, and the server addresses |
 | `src/db/` | The tables, explained, and the daily limits |
+| `src/components/chat/` | The chat, the check on the page and "How Lumi checked this" |
 | `src/lib/` | Reading official pages and finding a sentence word for word |
+| `src/lib/reply/` | From a typed question to a checked answer: search, prompts and checks |
 | `tests/` | The tests, with a small practice database |
 
 ## How Lumi treats official pages

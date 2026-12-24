@@ -15,18 +15,18 @@ const chat = new URL("/api/chat", address);
 chat.search = "";
 
 const results = [];
-for (const { id, expect, messages, proof } of questions) {
+for (const { id, expect, messages, proof, coming } of questions) {
   const started = Date.now();
   const response = await fetch(chat, {
     method: "POST",
     headers: { "Content-Type": "application/json", cookie },
-    body: JSON.stringify({ messages, only: process.env.COMPANY }),
+    body: JSON.stringify({ messages, city: "tampere", coming, only: process.env.COMPANY }),
   });
-  const { reply, removed, found } = await response.json();
+  const { reply, steps } = await response.json();
   const seconds = (Date.now() - started) / 1000;
   const sentences = (reply.facts ?? []).map(({ sentence }) => sentence).join(" ");
   const right = (expect === "any" || reply.kind === expect) && proof.every((words) => sentences.includes(words));
-  results.push({ id, expect, right, seconds, asked: messages.at(-1).text, reply, removed, found });
+  results.push({ id, expect, right, seconds, asked: messages.at(-1).text, reply, steps });
   writeFileSync(file, `${JSON.stringify(results, null, 2)}\n`);
   console.log(`${right ? "right" : "LOOK "}  ${id}: ${reply.kind}, ${seconds.toFixed(1)} s`);
   if (reply.kind !== "urgent") await wait(process.env.COMPANY === "cloudflare" ? 3_000 : 20_000);

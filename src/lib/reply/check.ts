@@ -8,7 +8,7 @@ const UNIT = "(?=(?: or| to|-)? ?(?:\\d|two|three|four|day|week|month|year|acade
 export function plain(text: string) {
   let out = normalise(text).toLowerCase();
   // "one" is a number only before something we count. "Do you need one?" is not a number.
-  out = out.replace(new RegExp(`\\bone\\b${UNIT}`, "g"), "1");
+  out = out.replace(new RegExp(`\\bone\\b${UNIT}`, "g"), "1").replace(/\bsingle\b/g, "1");
   NUMBERS.forEach((word, value) => {
     if (word !== "one") out = out.replace(new RegExp(`\\b${word}\\b`, "g"), String(value));
   });
