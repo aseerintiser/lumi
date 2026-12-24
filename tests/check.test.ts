@@ -78,3 +78,14 @@ it("never lets Lumi speak as the office", () => {
   expect(goesTooFar("You can send us an email with the name of the person.", sentence, "Keys")).toMatch(/office/);
   expect(goesTooFar("You can send TOAS an email with the name of the person.", sentence, "Keys")).toBeNull();
 });
+
+it("finds a quote that runs over a list, and gives the whole lines", () => {
+  const body = "We require deposit if:\nThe amount of security deposit is:\n260 euros in shared apartment\n500 euros in other apartment types";
+  expect(wholeSentence(body, "The amount of security deposit is: 260 euros in shared apartment")).toBe("The amount of security deposit is: 260 euros in shared apartment");
+  expect(wholeSentence(body, "security deposit is: 500 euros")).toBeNull();
+});
+
+it("does not mix up exchange students and people who swap homes", () => {
+  const sentence = "In practice, only exchange applicants (current residents) or new applicants with justified reasons may be offered a studio.";
+  expect(goesTooFar("Only exchange applicants may be offered a studio.", sentence, "")).toMatch(/current residents/);
+});

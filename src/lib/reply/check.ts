@@ -45,6 +45,8 @@ const FOR: [string, RegExp][] = [
   ["family", /\b(famil\w+|spouse|partner|wife|husband|child|children|kids?)\b/],
   ["exchange students", /\bexchange\b/],
   ["PhD students", /\b(phd|doctoral)\b/],
+  // LOAS calls people who want to swap homes "exchange applicants". They are not exchange students.
+  ["current residents", /\bcurrent residents?\b/],
 ];
 
 /** A long sentence can hide a claim that its proof does not have. */
@@ -63,6 +65,18 @@ function follows(sentence: string, quote: string) {
   return wanted.length > 4 && next === wanted.length;
 }
 
+/** Finds a quote that runs over the lines of a list, and gives all the lines it touches. */
+function wholeLines(body: string, wanted: string) {
+  const lines = body.split("\n").map(normalise);
+  for (let first = 0; first < lines.length; first++)
+    for (let last = first + 1; last < lines.length; last++) {
+      const part = lines.slice(first, last + 1).join(" ");
+      if (part.length > 400) break;
+      if (part.includes(wanted)) return part;
+    }
+  return null;
+}
+
 /**
  * Finds the official sentence a quote comes from, and gives the whole sentence.
  * So a small "no" at its start can never be cut off, and a shortened quote still shows the real words.
@@ -71,7 +85,7 @@ export function wholeSentence(body: string, quote: string) {
   const wanted = normalise(quote).replace(/[.\s]+$/, "");
   if (wanted.length < 8) return null;
   const text = body.split("\n").map(normalise).find((line) => line.includes(wanted));
-  if (!text) return sentencesOf(body).find((sentence) => follows(sentence, quote)) ?? null;
+  if (!text) return sentencesOf(body).find((sentence) => follows(sentence, quote)) ?? wholeLines(body, wanted);
   const start = text.indexOf(wanted);
   const cuts = [0, ...[...text.matchAll(/[.!?]["')]?\s+(?=[A-ZÄÖÅ"(])/g)].map((cut) => cut.index + cut[0].length), text.length];
   const from = cuts.findLast((cut) => cut <= start)!;
