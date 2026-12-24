@@ -1,4 +1,5 @@
 import { Chat } from "@/components/chat/chat";
+import { Scene } from "@/components/scene";
 import { pageState } from "@/lib/page-state";
 
 export default async function Home() {
@@ -7,12 +8,12 @@ export default async function Home() {
       page={await pageState()}
       scene={
         <>
-          <div className="scene" />
+          <Scene />
           <div className="hello">
             <h1>Hi, I am Lumi.</h1>
             <p>
-              Ask me about student homes, banks and healthcare in Finland. I am an AI. I look on official pages and show you
-              where it says so.
+              I am an AI guide for new students in Finland. I look for the answer on official pages and show you where it
+              says so.
             </p>
           </div>
         </>

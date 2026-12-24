@@ -1,0 +1,22 @@
+/* The drawing is 200 units high. --h is its real height, so the lantern can stand in its place as an own picture. */
+.scene { --h: min(200px, calc(var(--scene) - 20px)); position: relative; height: var(--scene); margin: -12px calc(-1 * var(--side)) 0; background: var(--night); overflow: hidden; }
+.scene > svg { position: absolute; bottom: 0; left: 50%; height: var(--h); aspect-ratio: 11; transform: translateX(-50%); }
+.scene .lumi { position: absolute; bottom: calc(var(--h) * 0.061); left: calc(50% - var(--h) * 0.506); height: calc(var(--h) * 0.5256); view-transition-name: lumi; }
+.scene .lumi .lantern { height: 100%; width: auto; }
+
+@media (min-width: 500px) { .scene { --h: calc(var(--scene) - 24px); } }
+
+/* Lumi lights up, looks at the way home, and looks back at the student. */
+.scene .lantern { animation: wake 0.6s ease-out both; }
+.scene .glow { transform-box: fill-box; transform-origin: center; animation: glow 0.9s 0.1s ease-out both; }
+.scene .way { stroke-dasharray: 1; animation: way 0.8s 0.6s ease-in-out both; }
+.scene .home > * { animation: lit 0.35s 1.35s ease-out both; }
+.scene .home > :nth-child(2) { animation-delay: 1.5s; }
+.scene .home > :nth-child(3) { animation-delay: 1.6s; }
+.scene .eyes { animation: look 2.3s 0.3s ease-in-out both; }
+
+@keyframes wake { from { filter: brightness(0.45) saturate(0.4); } }
+@keyframes glow { from { opacity: 0; transform: scale(0.25); } }
+@keyframes way { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes lit { from { opacity: 0; } }
+@keyframes look { 0%, 12% { transform: none; } 26%, 66% { transform: translate(10px, -3px); } 80%, 90%, 100% { transform: none; } 95% { transform: scaleY(0.1); } }

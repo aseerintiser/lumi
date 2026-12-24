@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { meansReady, questions } from "@content/answers";
 import { cityById, cityIn } from "@content/cities";
 import { type Contact, contacts } from "@content/contacts";
@@ -16,6 +17,9 @@ import { Menu } from "./menu";
 import { comingLabel, type Entry, isExchange, nextQuestions, type Page, type Proof, sayReady, sayReply, soFar, type View } from "./talk";
 import "./chat.css";
 import { bare, Official, Two, Words } from "./words";
+
+/** On the first screen, one or two words are enough. */
+const short: Record<string, string> = { room: "Student homes", bank: "Bank account", health: "Healthcare", stress: "I feel stressed" };
 
 const KEPT = "lumi-chat";
 type Kept = { entries: Entry[]; situation: Situation };
@@ -126,6 +130,12 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
   function send(text: string, id?: string) {
     const said = text.trim();
     if (!said || busy) return;
+    // The first question: Lumi walks from the opening scene to the side of the answer.
+    if (started || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) reply(said, id);
+    else document.startViewTransition(() => flushSync(() => reply(said, id)));
+  }
+
+  function reply(said: string, id?: string) {
     setDraft("");
     const before: Entry[] = [...entries, { type: "you", text: said }];
     setEntries(before);
@@ -277,7 +287,7 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
         {next.length > 0 && (
           <div className="next">
             {next.map((id) => (
-              <button key={id} onClick={() => send(questions[id]!, id)}>{questions[id]}</button>
+              <button key={id} onClick={() => send(questions[id]!, id)}>{(!started && short[id]) || questions[id]}</button>
             ))}
           </div>
         )}

@@ -1,7 +1,7 @@
-type Look = "you" | "up" | "down" | "away";
-type Props = { height: number; on?: boolean; look?: Look; blink?: boolean };
+type Look = "you" | "up" | "down" | "away" | "friend";
+type Props = { height?: number; on?: boolean; look?: Look; blink?: boolean };
 
-const LOOKS: Record<Look, [number, number]> = { you: [0, 0], up: [1, -5], down: [3, 5], away: [5, -1] };
+const LOOKS: Record<Look, [number, number]> = { you: [0, 0], up: [1, -5], down: [3, 5], away: [5, -1], friend: [-5, 0] };
 
 /** The small lantern beside a reply: a pile of snowballs with a light inside. Dark means: no official answer. */
 export function SmallLantern({ height, on = true, look = "you" }: Props) {
@@ -56,13 +56,15 @@ export function Lantern({ height, look = "you" }: Props) {
       <circle cx={-4} cy={-75} r={26} fill="#fff" />
       <path d="M0-26c7 9 9 13 9 17a9 9 0 0 1-18 0c0-4 2-8 9-17Z" fill="#FF8A1E" />
       <path d="M0-16c4 5 5 8 5 10a5 5 0 0 1-10 0c0-2 1-5 5-10Z" fill="#FFF4D6" />
-      <g fill="#111C33">
-        <ellipse cx={-11.5 + x} cy={-68 + y} rx={5.4} ry={7.2} />
-        <ellipse cx={11.5 + x} cy={-68 + y} rx={5.4} ry={7.2} />
-      </g>
-      <g fill="#fff">
-        <circle cx={-9.7 + x} cy={-70.8 + y} r={1.9} />
-        <circle cx={13.3 + x} cy={-70.8 + y} r={1.9} />
+      <g className="eyes">
+        <g fill="#111C33">
+          <ellipse cx={-11.5 + x} cy={-68 + y} rx={5.4} ry={7.2} />
+          <ellipse cx={11.5 + x} cy={-68 + y} rx={5.4} ry={7.2} />
+        </g>
+        <g fill="#fff">
+          <circle cx={-9.7 + x} cy={-70.8 + y} r={1.9} />
+          <circle cx={13.3 + x} cy={-70.8 + y} r={1.9} />
+        </g>
       </g>
     </svg>
   );
