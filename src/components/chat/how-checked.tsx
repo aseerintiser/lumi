@@ -29,7 +29,7 @@ function Ready({ read }: { read: string | null }) {
   return (
     <>
       <Step title="Written before you asked"><p>This is a ready answer. No AI wrote it while you waited.</p></Step>
-      <Step title="Compared every night">
+      <Step title="Compared with the official page">
         <p>Lumi opens the official page and looks for the same sentence, word for word.{read && ` The last time was ${read}.`}</p>
       </Step>
       <Step title="Taken away if the page changes"><p>If the sentence is gone, this answer disappears until a person has looked at it.</p></Step>

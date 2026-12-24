@@ -20,7 +20,7 @@ export default async function How() {
       <h2>From your question to the answer</h2>
       <ol className="steps">
         <li>
-          <h3>Lumi reads the official pages at night</h3>
+          <h3>Lumi reads the official pages first</h3>
           <p>
             It keeps the text in its own database, split into short passages. It follows the rules each site sets for robots
             and never goes around a block.
