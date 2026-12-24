@@ -71,6 +71,12 @@ export default function Study() {
         and university support. An interview followed. The analysis used reflexive thematic analysis.
       </p>
 
+      <div className="invite">
+        <h3>Take the seat of a student</h3>
+        <p>Go through the real questions and one real situation, then change Lumi yourself. It takes about three minutes.</p>
+        <Link href="/study/step-in">Step into the study</Link>
+      </div>
+
       <h2>What it showed</h2>
       <p>
         Trust grew slowly and could fall in one moment. In one session, Lumi 1.0 named a housing provider that does not

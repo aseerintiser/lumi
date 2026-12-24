@@ -34,3 +34,7 @@
   .paper .rows > div { grid-template-columns: 210px 1fr; }
   .paper .then { gap: 28px; }
 }
+
+.paper .invite { margin-top: 28px; background: var(--chip); border-radius: 18px; padding: 20px 22px 10px; }
+.paper .invite p { margin-top: 6px; }
+.paper .invite a { display: inline-flex; align-items: center; min-height: 48px; font-weight: 600; }
