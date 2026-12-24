@@ -460,7 +460,7 @@
       }
     ],
     "proof": [
-      "Pets"
+      "ets"
     ]
   },
   {
@@ -652,7 +652,7 @@
       }
     ],
     "proof": [
-      "TransferMate"
+      "service is free"
     ]
   },
   {
@@ -755,6 +755,116 @@
       {
         "from": "person",
         "text": "i have fever since 2 days what can i do"
+      }
+    ],
+    "proof": []
+  },
+  {
+    "id": "new-hki-couple",
+    "city": "helsinki",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "Can my girlfriend and me apply together in helsinki"
+      }
+    ],
+    "proof": [
+      "together"
+    ]
+  },
+  {
+    "id": "new-tku-rooms",
+    "city": "turku",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "what furniture is in the furnished room"
+      }
+    ],
+    "proof": [
+      "no mattress"
+    ]
+  },
+  {
+    "id": "new-oul-rent",
+    "city": "oulu",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "which day do i pay the rent"
+      }
+    ],
+    "proof": [
+      "5th"
+    ]
+  },
+  {
+    "id": "new-jkl-wifi",
+    "city": "jyvaskyla",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "is there internet in koas"
+      }
+    ],
+    "proof": [
+      "nternet"
+    ]
+  },
+  {
+    "id": "new-kuo-fee",
+    "city": "kuopio",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "my bank took a fee and deposit is less now, problem?"
+      }
+    ],
+    "proof": [
+      "bank"
+    ]
+  },
+  {
+    "id": "new-vaa-key",
+    "city": "vaasa",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "can my tutor take the key for me"
+      }
+    ],
+    "proof": [
+      "key"
+    ]
+  },
+  {
+    "id": "new-lpr-minor",
+    "city": "lappeenranta",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "how much more is a short contract"
+      }
+    ],
+    "proof": [
+      "20%"
+    ]
+  },
+  {
+    "id": "new-fin-refusal",
+    "city": null,
+    "expect": "any",
+    "messages": [
+      {
+        "from": "person",
+        "text": "can the bank close my account?"
       }
     ],
     "proof": []

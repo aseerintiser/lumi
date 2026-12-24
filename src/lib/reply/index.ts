@@ -90,7 +90,8 @@ export async function answer(db: Database, messages: Message[], given: Situation
   facts = together(facts);
 
   if (draft.kind === "talk") return end(opening ? { kind: "talk", text: opening } : { kind: "not-found", notFound: null });
-  return end({ kind: "answer", opening, facts, question });
+  // A stopped claim can live on in the closing question, so the question goes with it.
+  return end({ kind: "answer", opening, facts, question: removed.length ? null : question });
 }
 
 /** Asks the first company, and the backup when the first has no allowance left, is down or answers nonsense. */

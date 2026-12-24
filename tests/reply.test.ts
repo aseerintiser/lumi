@@ -136,3 +136,10 @@ it("sends no health question to an AI, and asks no city for a bank question", as
   expect(await reply("Which papers do I need to apply for a bank account?")).toBe("not-found");
   expect(await reply("Can I pay the rent from my bank at home?")).toBe("which-city");
 });
+
+it("drops the closing question when a claim was stopped", async () => {
+  const fact = { text: "The deposit is 900 euros.", key: "", passage: 1, quote: sentence };
+  const call = pretend({ facts: [fact], question: "Can you pay that much?" });
+  const { reply } = await answer(db, [{ from: "person", text: "How much is the deposit?" }], { city: "tampere", coming: "alone" }, { call });
+  expect(reply).toMatchObject({ kind: "answer", question: null });
+});
