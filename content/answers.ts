@@ -80,7 +80,7 @@ export const topics: [id: string, label: string][] = [
 /** Which ready question a short typed message means. Longer messages go to the AI. */
 const MEANS: [RegExp, string][] = [
   // About Lumi itself. An AI must not guess these, so they are written by hand.
-  [/\b(my data|my privacy|privacy)\b|\b(do you|does lumi) (save|store|keep|remember)\b/i, "data"],
+  [/\b(my data|my privacy|privacy)\b|\b(do you|does lumi) (save|store|keep)\b|\bdo you remember (me|everything|this chat|my messages)\b/i, "data"],
   [/\bare you (an? )?(ai|robot|human|real|person|bot)\b|\bwho (are|made|built) you\b|\bwhat are you\b/i, "who"],
   [/\bare you sure\b|\bsays who\b/i, "sure"],
   [/\b(can|should|do) i trust\b|\bhow (do|can) i (know|trust)\b|\bis (this|that|it) (really )?(right|true|correct)\b/i, "trust"],
@@ -90,6 +90,9 @@ const MEANS: [RegExp, string][] = [
   [/\b(talk|speak|write) (to|with) (a |some)?(person|human|someone|somebody)\b|\b(your|office|toas|their|the) (phone )?number\b|\bcontact\b/i, "person"],
   [/\b(so far|summary|overview)\b/i, "sofar"],
   [/\btoo late\b|\bstill (open|apply|possible)\b/i, "late"],
+  // Two of the most common questions. They work without AI, also when the free messages of the day are used up.
+  [/^(how (much|big|high) (is|are) (the |my |a )?|what is the |how much )deposit( for (a|the|my) (room|home|apartment))?\W*$/i, "first"],
+  [/^when (should|can|do|must|could) i apply( for (a|the|my) (room|home|apartment|student home|student housing))?\W*$/i, "when"],
   [/\bfacility (usage )?fee|\b(on top of|besides) (the )?rent\b/i, "top"],
   [/\b(credit |debit |bank )?card\b|\bcash\b/i, "card"],
   [/\b(pay|payment)\b.*\bnow\b|\bnow\b.*\bpay\b/i, "now"],

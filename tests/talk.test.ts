@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { answers, questions } from "@content/answers";
+import { answers, meansReady, questions } from "@content/answers";
 import { cities } from "@content/cities";
 import { covers } from "@content/sources";
 import { type Entry, nextQuestions, sayReady } from "@/components/chat/talk";
@@ -32,4 +32,12 @@ it("does not offer a question that was answered in other words", () => {
   const situation = { city: "helsinki", coming: null };
   const entries: Entry[] = [{ type: "you", text: "When should I apply in Helsinki?" }, { type: "lumi", view: sayReady("when", situation, page)! }];
   expect(nextQuestions(entries, situation, page, 9)).not.toContain("when");
+});
+
+it("knows the most common typed questions without AI", () => {
+  expect(meansReady("How much is the deposit?")).toBe("first");
+  expect(meansReady("When should I apply for a room?")).toBe("when");
+  expect(meansReady("How much is the deposit for a studio with my cat?")).toBeNull();
+  expect(meansReady("Do you remember which month I come?")).toBeNull();
+  expect(meansReady("Do you save my messages?")).toBe("data");
 });
