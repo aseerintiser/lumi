@@ -17,7 +17,7 @@ export async function ask<T>(model: string, system: string, user: string, { name
         messages: [{ role: "system", content: system }, { role: "user", content: user }],
         temperature: 0.2,
         reasoning_effort: "low",
-        max_completion_tokens: 900,
+        max_completion_tokens: 1200,
         response_format: { type: "json_schema", json_schema: { name, strict: true, schema } },
       }),
     });
@@ -47,6 +47,7 @@ export const draftSchema: Schema = {
     kind: { type: "string", enum: ["answer", "talk", "none"] },
     opening: text,
     facts: { type: "array", items: object({ text, key: text, passage: { type: "integer" }, quote: text }) },
+    notFound: text,
     question: text,
   }),
 };
@@ -55,6 +56,6 @@ export const verdictSchema: Schema = {
   name: "verdict",
   schema: object({
     talkHasFact: { type: "boolean" },
-    same: { type: "array", items: { type: "boolean" } },
+    pairs: { type: "array", items: object({ added: text, lost: text, same: { type: "boolean" } }) },
   }),
 };

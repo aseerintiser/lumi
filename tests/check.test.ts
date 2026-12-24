@@ -25,6 +25,7 @@ it("shows the whole sentence, so a small no cannot be cut off", () => {
   expect(wholeSentence(body, "family apartments are offered with this application")).toBe(
     "No family apartments are offered with this application.",
   );
+  expect(wholeSentence(body, "Single rooms ... furniture.")).toBe("Single rooms have furniture.");
   expect(wholeSentence(body, "Pets are welcome in every room.")).toBeNull();
 });
 
@@ -32,6 +33,7 @@ it("lets small talk be kind, but not carry facts", () => {
   expect(isSmallTalk("That makes sense, it is a lot at once.")).toBe(true);
   expect(isSmallTalk("Do not worry, the deposit is small.")).toBe(false);
   expect(isSmallTalk("It takes 3 weeks.")).toBe(false);
+  expect(isSmallTalk("Yes, you can live together.")).toBe(false);
 });
 
 it("sends danger to people, and leaves everyday words alone", () => {

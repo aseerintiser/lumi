@@ -34,7 +34,9 @@ const STRONG: [RegExp, RegExp][] = [
 
 /** Finds the whole official sentence around a quote, so a small "no" at its start can never be cut off. */
 export function wholeSentence(body: string, quote: string) {
-  const wanted = normalise(quote).replace(/[.\s]+$/, "");
+  // If the AI skipped some words with "...", the longest part still leads to the whole sentence.
+  const parts = normalise(quote).split(/\s*\.\.\.\s*/).map((part) => part.replace(/[.\s]+$/, ""));
+  const wanted = parts.reduce((longest, part) => (part.length > longest.length ? part : longest), "");
   if (wanted.length < 8) return null;
   for (const line of body.split("\n")) {
     const text = normalise(line);
@@ -62,7 +64,7 @@ export function goesTooFar(text: string, sentence: string, heading: string) {
   return null;
 }
 
-/** Small talk may be kind and may ask. Numbers, links and promises are not small talk. */
+/** Small talk may be kind and may ask. Numbers, links, promises and a quick "yes" are not small talk. */
 export function isSmallTalk(text: string) {
-  return !/\d|https?:|www\.|@|\b(must|guarantee\w*|deposit|rent is|free of charge)\b/i.test(text);
+  return !/^(yes|yeah|sure|of course|no|absolutely)\b|\d|https?:|www\.|@|\b(must|guarantee\w*|deposit|rent is|free of charge)\b/i.test(text.trim());
 }

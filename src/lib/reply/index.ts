@@ -1,16 +1,16 @@
 import type { Database } from "@/db/client";
 import { takeOne } from "@/db/usage";
+import { normalise } from "@/lib/text";
 import { goesTooFar, isSmallTalk, wholeSentence } from "./check";
 import { ask, draftSchema, READER, verdictSchema, WRITER } from "./model";
 import { COMPARE, compareInput, WRITE, writeInput } from "./prompts";
 import { search } from "./search";
-import type { Draft, Fact, Found, Message, Removed, Reply } from "./types";
+import type { Draft, Fact, Found, Message, Removed, Reply, Verdict } from "./types";
 import { isUrgent } from "./urgent";
 
 /** Groq gives 100 a day for each model. The portfolio assistant uses the first model too, so Lumi leaves it 30. */
 const DAILY = { [WRITER]: 70, [READER]: 95 } as const;
 
-type Verdict = { talkHasFact: boolean; same: boolean[] };
 export type Result = { reply: Reply; removed: Removed[]; found: Found[] };
 
 export async function answer(db: Database, messages: Message[], call: typeof ask = ask): Promise<Result> {
@@ -33,10 +33,11 @@ export async function answer(db: Database, messages: Message[], call: typeof ask
   };
   let opening = talk(draft.opening);
   const question = talk(draft.question);
+  const notFound = missingName(draft.notFound, messages.at(-1)!.text, found);
 
   let facts = draft.kind === "answer" ? draft.facts.slice(0, 3).flatMap((fact) => prove(fact, found, removed)) : [];
-  if (draft.kind === "answer" && !facts.length) return end({ kind: "not-found" }, found, removed);
-  if (draft.kind === "none") return end({ kind: "not-found" }, found, removed);
+  if (draft.kind === "answer" && !facts.length) return end({ kind: "not-found", notFound }, found, removed);
+  if (draft.kind === "none") return end({ kind: "not-found", notFound }, found, removed);
 
   // The second AI reads what is left. Without its yes, only the official sentence stays.
   if (opening || facts.some(({ text }) => text)) {
@@ -50,19 +51,39 @@ export async function answer(db: Database, messages: Message[], call: typeof ask
     }
     facts = facts.map((fact) => {
       const position = compared.indexOf(fact);
-      if (position < 0 || verdict?.same[position] === true) return fact;
-      removed.push({ text: fact.text!, quote: fact.sentence, reason: verdict ? "the second AI saw another meaning" : "no second check" });
+      if (position < 0 || agrees(verdict, position)) return fact;
+      const { added, lost } = verdict?.pairs[position] ?? {};
+      const reason = verdict ? `the second AI saw another meaning (added: ${added || "-"}, lost: ${lost || "-"})` : "no second check";
+      removed.push({ text: fact.text!, quote: fact.sentence, reason });
       return { ...fact, text: null, key: null };
     });
+    // Lumi's own words come first, and sentences without them after.
+    facts.sort((a, b) => Number(!a.text) - Number(!b.text));
   }
 
-  if (draft.kind === "talk") return end(opening ? { kind: "talk", text: opening } : { kind: "not-found" }, found, removed);
-  return end({ kind: "answer", opening, facts, question }, found, removed);
+  if (draft.kind === "talk") return end(opening ? { kind: "talk", text: opening } : { kind: "not-found", notFound }, found, removed);
+  return end({ kind: "answer", opening, notFound, facts, question }, found, removed);
+}
+
+const agrees = (verdict: Verdict | null, position: number) => {
+  const pair = verdict?.pairs[position];
+  return pair?.same === true && !pair.added.trim() && !pair.lost.trim();
+};
+
+/** Accepts a missing name only if the person wrote it and no page has it. */
+function missingName(name: string, message: string, found: Found[]) {
+  const wanted = normalise(name).toLowerCase();
+  if (wanted.length < 3 || !normalise(message).toLowerCase().includes(wanted)) return null;
+  const pages = normalise(found.map(({ title, heading, body }) => `${title} ${heading} ${body}`).join(" ")).toLowerCase();
+  return pages.includes(wanted) ? null : normalise(name);
 }
 
 /** Keeps a fact only when its sentence really is on the page. */
 function prove(draft: Draft["facts"][number], found: Found[], removed: Removed[]): Fact[] {
-  const { text, quote, key } = draft;
+  const { quote } = draft;
+  // The AI likes special dashes and spaces. Plain ones read better and compare better.
+  const text = normalise(draft.text);
+  const key = normalise(draft.key);
   // The AI sometimes gives the wrong number for the right quote, so every passage it saw may prove it.
   const ordered = [found[draft.passage - 1], ...found].filter((passage) => passage !== undefined);
   const passage = ordered.find(({ body }) => wholeSentence(body, quote));

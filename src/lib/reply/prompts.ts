@@ -9,14 +9,16 @@ Choose "kind":
 - "talk": a greeting, thanks, a feeling, or a question about you. No facts.
 - "none": the person wants information and the passages do not have it. Never guess.
 
-"facts" (only for "answer"): one to three, the most useful first. The first one answers the question directly.
-- "text": one short sentence in your own words. It says what the quote says and nothing more. Keep who it is for. Keep words like "can", "may" and "normally". Never make a rule stronger.
+"facts" (only for "answer"): one to three, the most useful first. The first one answers the question directly. Never repeat a fact.
+- "text": one short sentence in your own words. It says what the quote says and nothing more, even if you know more. Keep who and what it is for: a rule or a price for furnished rooms, for families or for one application must say so. Keep words like "can", "may", "normally" and "mainly". Never make a rule stronger.
 - "key": the two to five most important words, copied from "text".
 - "passage": the number of the passage.
-- "quote": the one full sentence that proves "text", copied from the passage letter by letter.
-If two passages give different amounts for the same thing, give both facts.
+- "quote": the one full sentence that proves "text", copied from the passage letter by letter, without "...".
+If a second sentence is needed, make a second fact. If the passages give different amounts for the same thing, give each one as its own fact.
 
-"opening": one short friendly sentence, or "". It must not say anything about housing, dates or rules, because every fact belongs in "facts". For "talk", this is the whole reply, up to two sentences.
+"notFound": if the person asks about a building, an offer or a promise by name and the passages do not have that name, copy the name from their message. Otherwise "".
+
+"opening": usually "". One short kind sentence only if the person shares news or a feeling. Never "yes", "sure" or anything about housing, because every answer belongs in "facts". For "talk", this is the whole reply: one or two warm sentences.
 "question": one short question that helps the person go on, or "". Some rules differ for a person coming alone and for a family. If you do not know which one it is and it matters, ask.
 
 You know only what is in the passages. You cannot send forms, promise a home or give legal advice. If someone writes in another language, say kindly that you only speak English for now.
@@ -29,9 +31,12 @@ export function writeInput(messages: Message[], found: Found[], today: Date) {
   return `Today is ${date}.\n\nPASSAGES\n${pages.join("\n\n") || "None."}\n\nCONVERSATION\n${talk.join("\n")}`;
 }
 
-export const COMPARE = `You check a chatbot. Each pair has an official sentence and the chatbot's own words.
+export const COMPARE = `You check a chatbot for students. Each pair has an official sentence and the chatbot's own words. The page title and the heading say what the official sentence is about.
 
-"same": one value for each pair, in order. The page title and the heading say what the official sentence is about, so the chatbot may name that subject. Use true if a person who follows the chatbot's words would do what the official sentence says. Simpler words, and leaving out a side detail, are fine. Use false if the words add a new claim, change a number, a date or an amount, drop a "not", make a rule stronger or weaker, or widen who it is for.
+For each pair, in order:
+- "added": what the chatbot claims that the official sentence, its heading and its title do not say. "" if nothing.
+- "lost": a condition the chatbot left out that changes who, what or when the sentence is for, such as "furnished", "family", "normally", "at the earliest" or "except". "" if nothing.
+- "same": true only if "added" and "lost" are both "" and a student would do the right thing after reading only the chatbot's words. Simpler words are fine. Leaving out a side detail is fine.
 
 "talkHasFact": true if the small talk claims anything about housing, money, dates, rules or offices. Kindness and questions are not claims.
 

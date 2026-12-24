@@ -22,9 +22,11 @@ beforeEach(async () => {
   }));
 });
 
+const yes = { added: "", lost: "", same: true };
+
 /** Stands in for both AIs, so the tests need no key. */
-const pretend = (draft: Partial<Draft>, verdict: unknown = { talkHasFact: false, same: [true] }) =>
-  vi.fn(async (model: string) => (model === READER ? verdict : { kind: "answer", opening: "", facts: [], question: "", ...draft })) as never;
+const pretend = (draft: Partial<Draft>, verdict: unknown = { talkHasFact: false, pairs: [yes] }) =>
+  vi.fn(async (model: string) => (model === READER ? verdict : { kind: "answer", opening: "", facts: [], notFound: "", question: "", ...draft })) as never;
 const ask = (text: string, call: never) => answer(db, [{ from: "person", text }], call);
 const fact = { text: "The deposit is 200 euros.", key: "200 euros", passage: 1, quote: sentence };
 
@@ -35,13 +37,14 @@ it("answers with the official sentence beside its own words", async () => {
 
 it("says not found when the quote is invented", async () => {
   const { reply } = await ask("How much is the deposit?", pretend({ facts: [{ ...fact, quote: "The deposit is always free for students." }] }));
-  expect(reply).toEqual({ kind: "not-found" });
+  expect(reply).toEqual({ kind: "not-found", notFound: null });
 });
 
 it("shows only the official sentence when a number is wrong, when the second AI disagrees, or when it is silent", async () => {
   for (const call of [
     pretend({ facts: [{ ...fact, text: "The deposit is 100 euros." }] }),
-    pretend({ facts: [fact] }, { talkHasFact: false, same: [false] }),
+    pretend({ facts: [fact] }, { talkHasFact: false, pairs: [{ ...yes, same: false }] }),
+    pretend({ facts: [fact] }, { talkHasFact: false, pairs: [{ ...yes, lost: "for families" }] }),
     pretend({ facts: [fact] }, null),
   ]) {
     const { reply } = await ask("How much is the deposit?", call);
@@ -50,8 +53,15 @@ it("shows only the official sentence when a number is wrong, when the second AI 
 });
 
 it("removes small talk that carries a fact", async () => {
-  const { reply } = await ask("Hi", pretend({ kind: "talk", opening: "Hello! Rooms are easy to get." }, { talkHasFact: true, same: [] }));
-  expect(reply).toEqual({ kind: "not-found" });
+  const { reply } = await ask("Hi", pretend({ kind: "talk", opening: "Hello! Rooms are easy to get." }, { talkHasFact: true, pairs: [] }));
+  expect(reply).toEqual({ kind: "not-found", notFound: null });
+});
+
+it("names the thing that is on no page, but only if the person wrote it", async () => {
+  const sky = await ask("How do I apply for Sky Tower, and what is the deposit?", pretend({ facts: [fact], notFound: "Sky Tower" }));
+  expect(sky.reply).toMatchObject({ kind: "answer", notFound: "Sky Tower" });
+  const invented = await ask("What is the deposit?", pretend({ facts: [fact], notFound: "Sky Tower" }));
+  expect(invented.reply).toMatchObject({ notFound: null });
 });
 
 it("never sends an emergency to an AI", async () => {
