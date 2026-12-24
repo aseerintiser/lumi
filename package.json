@@ -12,7 +12,7 @@
     "start": "next start",
     "tables": "drizzle-kit generate",
     "lint": "eslint .",
-    "types": "tsc --noEmit",
+    "types": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "keys": "node scripts/find-keys.mjs",
     "check": "npm run keys && npm run lint && npm run types && npm test && npm run build"
