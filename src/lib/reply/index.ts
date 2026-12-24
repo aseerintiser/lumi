@@ -51,9 +51,8 @@ export async function answer(db: Database, messages: Message[], call: typeof ask
     }
     facts = facts.map((fact) => {
       const position = compared.indexOf(fact);
-      if (position < 0 || agrees(verdict, position)) return fact;
-      const { added, lost } = verdict?.pairs[position] ?? {};
-      const reason = verdict ? `the second AI saw another meaning (added: ${added || "-"}, lost: ${lost || "-"})` : "no second check";
+      if (position < 0 || verdict?.pairs[position]?.misleads === false) return fact;
+      const reason = verdict ? `the second AI saw another meaning: ${verdict.pairs[position]?.difference}` : "no second check";
       removed.push({ text: fact.text!, quote: fact.sentence, reason });
       return { ...fact, text: null, key: null };
     });
@@ -64,11 +63,6 @@ export async function answer(db: Database, messages: Message[], call: typeof ask
   if (draft.kind === "talk") return end(opening ? { kind: "talk", text: opening } : { kind: "not-found", notFound }, found, removed);
   return end({ kind: "answer", opening, notFound, facts, question }, found, removed);
 }
-
-const agrees = (verdict: Verdict | null, position: number) => {
-  const pair = verdict?.pairs[position];
-  return pair?.same === true && !pair.added.trim() && !pair.lost.trim();
-};
 
 /** Accepts a missing name only if the person wrote it and no page has it. */
 function missingName(name: string, message: string, found: Found[]) {

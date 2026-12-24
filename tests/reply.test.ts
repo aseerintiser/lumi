@@ -22,7 +22,7 @@ beforeEach(async () => {
   }));
 });
 
-const yes = { added: "", lost: "", same: true };
+const yes = { difference: "none", misleads: false };
 
 /** Stands in for both AIs, so the tests need no key. */
 const pretend = (draft: Partial<Draft>, verdict: unknown = { talkHasFact: false, pairs: [yes] }) =>
@@ -43,8 +43,8 @@ it("says not found when the quote is invented", async () => {
 it("shows only the official sentence when a number is wrong, when the second AI disagrees, or when it is silent", async () => {
   for (const call of [
     pretend({ facts: [{ ...fact, text: "The deposit is 100 euros." }] }),
-    pretend({ facts: [fact] }, { talkHasFact: false, pairs: [{ ...yes, same: false }] }),
-    pretend({ facts: [fact] }, { talkHasFact: false, pairs: [{ ...yes, lost: "for families" }] }),
+    pretend({ facts: [fact] }, { talkHasFact: false, pairs: [{ difference: "only for families", misleads: true }] }),
+    pretend({ facts: [fact] }, { talkHasFact: false, pairs: [] }),
     pretend({ facts: [fact] }, null),
   ]) {
     const { reply } = await ask("How much is the deposit?", call);

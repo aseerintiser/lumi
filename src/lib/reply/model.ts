@@ -16,7 +16,8 @@ export async function ask<T>(model: string, system: string, user: string, { name
         model,
         messages: [{ role: "system", content: system }, { role: "user", content: user }],
         temperature: 0.2,
-        reasoning_effort: "low",
+        // Comparing two sentences needs more thought than writing one.
+        reasoning_effort: model === READER ? "medium" : "low",
         max_completion_tokens: 1200,
         response_format: { type: "json_schema", json_schema: { name, strict: true, schema } },
       }),
@@ -56,6 +57,6 @@ export const verdictSchema: Schema = {
   name: "verdict",
   schema: object({
     talkHasFact: { type: "boolean" },
-    pairs: { type: "array", items: object({ added: text, lost: text, same: { type: "boolean" } }) },
+    pairs: { type: "array", items: object({ difference: text, misleads: { type: "boolean" } }) },
   }),
 };

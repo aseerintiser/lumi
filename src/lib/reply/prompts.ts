@@ -31,12 +31,20 @@ export function writeInput(messages: Message[], found: Found[], today: Date) {
   return `Today is ${date}.\n\nPASSAGES\n${pages.join("\n\n") || "None."}\n\nCONVERSATION\n${talk.join("\n")}`;
 }
 
-export const COMPARE = `You check a chatbot for students. Each pair has an official sentence and the chatbot's own words. The page title and the heading say what the official sentence is about.
+export const COMPARE = `You check a chatbot for students. Each pair has an official sentence and the chatbot's own words. The page title and the heading say what the official sentence is about, so the chatbot may use them.
 
 For each pair, in order:
-- "added": what the chatbot claims that the official sentence, its heading and its title do not say. "" if nothing.
-- "lost": a condition the chatbot left out that changes who, what or when the sentence is for, such as "furnished", "family", "normally", "at the earliest" or "except". "" if nothing.
-- "same": true only if "added" and "lost" are both "" and a student would do the right thing after reading only the chatbot's words. Simpler words are fine. Leaving out a side detail is fine.
+- "difference": the most important difference in meaning, in a few words, or "none".
+- "misleads": true if a student who reads only the chatbot's words could do the wrong thing, pay the wrong amount, miss a date, or think a rule is for them when it is not.
+
+It misleads when the chatbot changes or adds a number, a date or a promise, adds a rule or a claim, drops a "not", turns "can" into "must" or "at the earliest" into "at the latest", or leaves out who or what the rule or the price is for.
+It does not mislead when the chatbot uses simpler words, leaves out a reason, a polite phrase or a side detail, or skips something that the title or heading already makes clear.
+
+Examples about a library:
+Official: "Exchange students can borrow five books (reference books excluded)." Chatbot: "You can borrow five books." -> misleads: true, it left out that this is for exchange students.
+Official: "The late fee must be paid at the desk by the given date, 2 € for each book." Chatbot: "The late fee is 2 € for each book." -> misleads: false.
+Official: "The card is valid for one year." Chatbot: "The card is valid for one year and you can renew it." -> misleads: true, it added a claim.
+Official: "Depending on the queue, a book usually arrives in 2 weeks." Chatbot: "A book usually arrives in about 2 weeks." -> misleads: false.
 
 "talkHasFact": true if the small talk claims anything about housing, money, dates, rules or offices. Kindness and questions are not claims.
 

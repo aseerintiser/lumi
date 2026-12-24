@@ -22,7 +22,7 @@ export type Draft = {
 };
 
 /** What the second AI says about each pair of sentences. */
-export type Verdict = { talkHasFact: boolean; pairs: { added: string; lost: string; same: boolean }[] };
+export type Verdict = { talkHasFact: boolean; pairs: { difference: string; misleads: boolean }[] };
 
 export type Fact = {
   /** Lumi's own words. Empty when only the official sentence passed the checks. */
