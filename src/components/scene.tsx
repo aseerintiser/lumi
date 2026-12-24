@@ -22,8 +22,9 @@ export function Scene() {
             <stop offset=".45" stopColor="#FFB648" stopOpacity=".32" />
             <stop offset="1" stopColor="#FFB648" stopOpacity="0" />
           </radialGradient>
-          <mask id="way" maskUnits="userSpaceOnUse" x="180" y="130" width="150" height="60">
-            <path className="way" d={PATH} pathLength={1} stroke="#fff" strokeWidth="16" fill="none" />
+          <mask id="way" maskUnits="userSpaceOnUse" x="180" y="130" width="160" height="60">
+            {/* A little longer than the path, so the last dot stays whole. */}
+            <path className="way" d={`${PATH}L326 146`} pathLength={1} stroke="#fff" strokeWidth="16" fill="none" />
           </mask>
         </defs>
         <g fill="#fff" opacity=".55">

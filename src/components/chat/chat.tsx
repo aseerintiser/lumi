@@ -44,6 +44,7 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
   /** The free messages of today are used up. */
   const [off, setOff] = useState(false);
   const [heard, setHeard] = useState("");
+  const leaving = useRef(false);
   const log = useRef<HTMLElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const started = entries.length > 0;
@@ -83,6 +84,8 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
     const thread = log.current;
     const last = [...(thread?.querySelectorAll<HTMLElement>(".you") ?? [])].at(-1);
     if (thread) thread.scrollTop = last ? last.offsetTop - thread.offsetTop - 10 : 0;
+    // The tapped button is gone now, so a keyboard goes on from the conversation, not from the top of the page.
+    if (thread && last && document.activeElement === document.body) thread.focus({ preventScroll: true });
   }, [count, busy]);
 
   const say = (view: View, before: Entry[]) => {
@@ -129,10 +132,18 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
 
   function send(text: string, id?: string) {
     const said = text.trim();
-    if (!said || busy) return;
+    if (!said || busy || leaving.current) return;
     // The first question: Lumi walks from the opening scene to the side of the answer.
     if (started || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) reply(said, id);
-    else document.startViewTransition(() => flushSync(() => reply(said, id)));
+    else {
+      // A second press of Enter in this moment must not ask twice.
+      leaving.current = true;
+      const walk = document.startViewTransition(() => {
+        flushSync(() => reply(said, id));
+        leaving.current = false;
+      });
+      walk.ready.catch(() => undefined);
+    }
   }
 
   function reply(said: string, id?: string) {

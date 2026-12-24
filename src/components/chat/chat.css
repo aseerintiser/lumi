@@ -124,7 +124,7 @@ mark { color: inherit; background: var(--light); padding: 0.04em 0.12em; margin:
 .start .next button { min-height: 52px; border-radius: 14px; padding: 6px 16px; font-weight: 600; }
 .start .box { background: var(--dock); }
 .box { view-transition-name: box; }
-.last .status .lantern { view-transition-name: lumi; }
+.last .status .lantern, .busy .status .lantern { view-transition-name: lumi; }
 /* The old screen leaves first, so two texts never lie on each other. */
 ::view-transition-old(root), ::view-transition-old(box) { animation: leave 0.12s ease-out both; }
 ::view-transition-new(root), ::view-transition-new(box) { animation: arrive 0.24s 0.12s ease-out both; }
@@ -134,7 +134,7 @@ mark { color: inherit; background: var(--light); padding: 0.04em 0.12em; margin:
 @media (max-height: 700px) { .log:has(.scene) { --scene: 150px; } .hello { padding-top: 16px; } .start .log { padding-bottom: 14px; } }
 @media (min-width: 700px) {
   .start { overflow-y: auto; }
-  .start .log { flex: none; overflow: visible; padding-bottom: 22px; --scene: clamp(200px, 44dvh, 460px); }
+  .start .log { flex: none; overflow: visible; padding-bottom: 22px; --scene: clamp(120px, min(44dvh, 100dvh - 425px), 460px); }
   .start .hello { padding-top: 34px; }
   .start .dock { display: grid; padding: 0 max(20px, calc(50% - 320px)) 28px; }
   .start .next { order: 1; grid-template-columns: repeat(4, 1fr); margin: 12px 0 0; }
