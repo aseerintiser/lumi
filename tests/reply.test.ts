@@ -7,9 +7,10 @@ import type { Database } from "@/db/client";
 import { usage } from "@/db/schema";
 import { refresh } from "@/lib/refresh";
 import { answer, together } from "@/lib/reply";
+import { earlier, remembers } from "@/lib/reply/memory";
 import { draftShape, type Service } from "@/lib/reply/model";
 import { COMPARE } from "@/lib/reply/prompts";
-import type { Draft } from "@/lib/reply/types";
+import type { Draft, Message } from "@/lib/reply/types";
 
 let db: Database;
 const sentence = "You pay a deposit of 200 euros before you move in.";
@@ -29,7 +30,7 @@ const yes = { difference: "none", misleads: false };
 
 /** Stands in for both AIs, so the tests need no key. */
 const pretend = (draft: Partial<Draft>, verdict: unknown = { talkHasFact: false, pairs: [yes] }) =>
-  vi.fn(async (_: Service, system: string) => (system === COMPARE ? verdict : { kind: "answer", opening: "", facts: [], notFound: "", question: "", ...draft })) as never;
+  vi.fn(async (_: Service, system: string) => (system === COMPARE ? verdict : { kind: "answer", opening: "", facts: [], notFound: "", reminder: { text: "", quote: "" }, question: "", ...draft })) as never;
 const ask = (text: string, call: never) => answer(db, [{ from: "person", text }], { city: "tampere", coming: "alone" }, { call });
 const fact = { text: "The deposit is 200 euros.", key: "200 euros", passage: 1, quote: sentence };
 
@@ -79,7 +80,7 @@ it("says so when the AI does not answer", async () => {
 });
 
 it("asks the backup company when the first one is silent", async () => {
-  const good = { kind: "answer", opening: "", facts: [fact], notFound: "", question: "" };
+  const good = { kind: "answer", opening: "", facts: [fact], notFound: "", reminder: { text: "", quote: "" }, question: "" };
   const call = vi.fn(async (service: Service, system: string) => {
     if (system === COMPARE) return { talkHasFact: false, pairs: [yes] };
     return service.company === "groq" ? null : good;
@@ -98,7 +99,7 @@ it("says that the day is used up only when both companies are", async () => {
 });
 
 it("accepts only answers in the right shape", () => {
-  const draft = { kind: "answer", opening: "", facts: [fact], notFound: "", question: "" };
+  const draft = { kind: "answer", opening: "", facts: [fact], notFound: "", reminder: { text: "", quote: "" }, question: "" };
   expect(draftShape.fits(draft)).toBe(true);
   expect(draftShape.fits({ ...draft, facts: [{ text: "No proof" }] })).toBe(false);
   expect(draftShape.fits({ ...draft, kind: "other" })).toBe(false);
@@ -157,4 +158,34 @@ it("keeps health and danger out of the history that the AI reads later", async (
   const read = JSON.stringify((call as unknown as { mock: { calls: unknown[][] } }).mock.calls);
   expect(read).toContain("How much is the deposit?");
   expect(read).not.toMatch(/doctor|sick|YTHS/);
+});
+
+const omar: Message[] = [
+  { from: "person", text: "Hi, I am Omar. I come to Tampere in August as an exchange student and I will bring my bike" },
+  ...Array.from({ length: 30 }, (_, at): Message => ({ from: at % 2 ? "person" : "lumi", text: `Message ${at}` })),
+];
+
+it("remembers what the person said at the start of a long chat", () => {
+  expect(earlier(omar)[0]).toContain("August");
+  expect(earlier(omar)).toHaveLength(12);
+  const long = omar.concat(Array.from({ length: 40 }, (): Message => ({ from: "person", text: "x".repeat(300) })));
+  expect(earlier(long)[0]).toContain("August");
+  expect(earlier(long).join("").length).toBeLessThanOrEqual(2000);
+});
+
+it("reminds people only of their own words", () => {
+  expect(remembers("You said you are coming in August.", "I come to Tampere in August", omar)).toBe("You said you are coming in August.");
+  expect(remembers("You said you will bring your bike.", "bring my bike", omar)).not.toBeNull();
+  expect(remembers("You said you come in July.", "I come to Tampere in August", omar)).toBeNull();
+  expect(remembers("You said you come in August, so apply in June.", "in August", omar)).toBeNull();
+  expect(remembers("You said you come with your wife.", "with my wife", omar)).toBeNull();
+  expect(remembers("You said you come in August and the deposit is free.", "in August", omar)).toBeNull();
+  expect(remembers("Exchange students get a room in August.", "in August", omar)).toBeNull();
+});
+
+it("answers a question about the chat itself without an official page", async () => {
+  const reminder = { text: "You said you are coming in August.", quote: "in August" };
+  const call = pretend({ kind: "talk", reminder });
+  const { reply } = await answer(db, [...omar, { from: "person", text: "Which month did I say?" }], { city: "tampere", coming: null }, { call });
+  expect(reply).toEqual({ kind: "talk", text: reminder.text });
 });

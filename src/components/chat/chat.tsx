@@ -8,6 +8,7 @@ import { type Contact, contacts } from "@content/contacts";
 import { Icon } from "@/components/icons";
 import { SmallLantern } from "@/components/lantern";
 import { Logo } from "@/components/logo";
+import { RECENT } from "@/lib/reply/memory";
 import { withoutHealth } from "@/lib/reply/private";
 import { isUrgent } from "@/lib/reply/urgent";
 import type { Message, Reply, Situation, Steps } from "@/lib/reply/types";
@@ -119,7 +120,7 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: safe.slice(-8), ...now }),
+        body: JSON.stringify({ messages: [...safe.slice(0, -RECENT).filter(({ from }) => from === "person").slice(-40), ...safe.slice(-RECENT)], ...now }),
       });
       if (response.ok) answer = await response.json();
     } catch {

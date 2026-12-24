@@ -5,6 +5,7 @@ import type { Database } from "@/db/client";
 import { takeOne } from "@/db/usage";
 import { normalise } from "@/lib/text";
 import { goesTooFar, isSmallTalk, keyWords, wholeSentence } from "./check";
+import { remembers } from "./memory";
 import { ask, draftShape, type Service, SERVICES, type Shape, verdictShape } from "./model";
 import { withoutHealth } from "./private";
 import { COMPARE, compareInput, WRITE, writeInput } from "./prompts";
@@ -59,6 +60,9 @@ export async function answer(db: Database, all: Message[], given: Situation, opt
     return null;
   };
   let opening = talk(draft.opening);
+  const reminder = draft.reminder.text ? remembers(draft.reminder.text, draft.reminder.quote, messages) : null;
+  if (draft.reminder.text && !reminder) removed.push({ text: draft.reminder.text, quote: draft.reminder.quote, reason: "a reminder that the person did not say" });
+  const start = () => [reminder, opening].filter(Boolean).join(" ") || null;
   const question = talk(draft.question);
   const notFound = missingName(draft.notFound, last, found);
 
@@ -91,9 +95,9 @@ export async function answer(db: Database, all: Message[], given: Situation, opt
   }
   facts = together(facts);
 
-  if (draft.kind === "talk") return end(opening ? { kind: "talk", text: opening } : { kind: "not-found", notFound: null });
+  if (draft.kind === "talk") return end(start() ? { kind: "talk", text: [start(), question].filter(Boolean).join(" ") } : { kind: "not-found", notFound: null });
   // A stopped claim can live on in the closing question, so the question goes with it.
-  return end({ kind: "answer", opening, facts, question: removed.length ? null : question });
+  return end({ kind: "answer", opening: start(), facts, question: removed.length ? null : question });
 }
 
 /** Asks the first company, and the backup when the first has no allowance left, is down or answers nonsense. */

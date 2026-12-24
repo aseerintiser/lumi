@@ -90,6 +90,7 @@ export const draftShape: Shape<Draft> = {
   schema: object({
     notFound: text,
     kind: { type: "string", enum: ["answer", "talk", "none"] },
+    reminder: object({ text, quote: text }),
     opening: text,
     facts: { type: "array", items: object({ text, key: text, passage: { type: "integer" }, quote: text }) },
     question: text,
@@ -99,6 +100,7 @@ export const draftShape: Shape<Draft> = {
     return (
       texts(value as Record<string, unknown>, "notFound", "opening", "question") &&
       ["answer", "talk", "none"].includes(draft.kind) &&
+      texts(draft.reminder ?? {}, "text", "quote") &&
       Array.isArray(draft.facts) &&
       draft.facts.every((fact) => texts(fact, "text", "key", "quote") && Number.isInteger(fact.passage))
     );

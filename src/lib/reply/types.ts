@@ -18,6 +18,8 @@ export type Draft = {
   facts: { text: string; key: string; passage: number; quote: string }[];
   /** A name from the question that is on no page. */
   notFound: string;
+  /** Something the person said before that matters now, with their own words as the proof. */
+  reminder: { text: string; quote: string };
   question: string;
 };
 

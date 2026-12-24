@@ -8,7 +8,7 @@ import type { Message, Situation } from "@/lib/reply/types";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const MOST = { messages: 8, person: 300, lumi: 900 };
+const MOST = { messages: 60, person: 300, lumi: 900 };
 /** Typed messages for one visitor in one day. The ready questions have no limit. */
 const EACH = 20;
 
