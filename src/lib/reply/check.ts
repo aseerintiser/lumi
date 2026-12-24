@@ -26,7 +26,7 @@ const months = (text: string) => MONTHS.filter((month) => new RegExp(month === "
 /** A strong word needs one of these in the official sentence. */
 const STRONG: [RegExp, RegExp][] = [
   [/\b(must|have to|has to|required?|obligat\w*)\b/, /\b(must|have to|has to|need(s|ed)?|requir\w+|obligat\w+|shall|only|deadline)\b/],
-  [/\b(never|not|no|cannot|can't|don't|doesn't|won't|without)\b/, /\b(never|not|no|none|cannot|can't|don't|doesn't|won't|without|un\w+|only|except\w*|neither|nor)\b/],
+  [/\b(never|not|no|cannot|can't|don't|doesn't|won't|without)\b/, /\b(never|not|no|none|cannot|can't|don't|doesn't|won't|without|un\w+|only|earliest|except\w*|neither|nor)\b/],
   [/\b(should|recommend\w*|best to)\b/, /\b(should|recommend\w*|please|must|have to|has to|need(s|ed)?|requir\w+)\b/],
   // "At the earliest one month before" and "at least one month before" are opposites.
   [/\b(at least|minimum)\b/, /\b(at least|minimum)\b/],
