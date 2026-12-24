@@ -20,6 +20,14 @@ it("stops numbers, dates and strong words that the sentence does not have", () =
   expect(far("Families cannot apply.", "Families can apply with this form.")).toBe(true);
 });
 
+it("stops a rule that no longer says who or what it is for", () => {
+  const fee = "family apartment facility usage fee (furnished apartment) 55 €/month";
+  expect(far("The fee for a family apartment is 55 € a month.", fee)).toBe(true);
+  expect(far("The fee for a furnished family apartment is 55 € a month.", fee)).toBe(false);
+  expect(far("You can apply before the confirmation.", "If you are an exchange student you can apply before the confirmation.")).toBe(true);
+  expect(goesTooFar("The waiting time is 6 months.", "Waiting time for a studio is 6 months.", "Studios")).toBeNull();
+});
+
 it("shows the whole sentence, so a small no cannot be cut off", () => {
   const body = "Good to know\nSingle rooms have furniture. No family apartments are offered with this application. Apply online.";
   expect(wholeSentence(body, "family apartments are offered with this application")).toBe(

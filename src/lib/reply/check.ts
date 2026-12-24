@@ -32,6 +32,17 @@ const STRONG: [RegExp, RegExp][] = [
   [/\b(surely|guarantee\w*|definitely|certainly|promise\w*)\b/, /\b(surely|guarantee\w*|definitely|certainly|promise\w*)\b/],
 ];
 
+/** Who or what a rule is for. If the official sentence names one of these, Lumi must name it too. */
+const FOR: [string, RegExp][] = [
+  ["furnished", /(?<!un)\bfurnished\b/],
+  ["unfurnished", /\b(unfurnished|(no|without) furniture|not furnished)\b/],
+  ["studio", /\bstudios?\b/],
+  ["shared apartment", /\bshared?\b/],
+  ["family", /\b(famil\w+|spouse|partner|wife|husband|child|children|kids?)\b/],
+  ["exchange students", /\bexchange\b/],
+  ["PhD students", /\b(phd|doctoral)\b/],
+];
+
 /** Finds the whole official sentence around a quote, so a small "no" at its start can never be cut off. */
 export function wholeSentence(body: string, quote: string) {
   // If the AI skipped some words with "...", the longest part still leads to the whole sentence.
@@ -60,6 +71,9 @@ export function goesTooFar(text: string, sentence: string, heading: string) {
   if (months(said).some((month) => !dates.includes(month))) return "a month that is not in the sentence";
   const line = plain(sentence);
   if (STRONG.some(([strong, support]) => strong.test(said) && !support.test(line))) return "a stronger word than the sentence";
+  // The heading may say it for Lumi, because the heading is shown beside the sentence.
+  const lost = FOR.find(([, words]) => words.test(line) && !words.test(said) && !words.test(plain(heading)));
+  if (lost) return `it left out: ${lost[0]}`;
   if (/https?:|www\.|@/.test(said)) return "a link or an address";
   return null;
 }

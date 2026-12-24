@@ -2,7 +2,8 @@
 type Schema = { name: string; schema: object };
 
 export const WRITER = "openai/gpt-oss-120b";
-export const READER = "openai/gpt-oss-20b";
+/** From another company than the writer, so the two are less likely to make the same mistake. */
+export const READER = "qwen/qwen3.8-27b";
 
 /** Asks for an answer in a fixed shape. Gives null when anything goes wrong, and never logs what people typed. */
 export async function ask<T>(model: string, system: string, user: string, { name, schema }: Schema): Promise<T | null> {
@@ -16,8 +17,8 @@ export async function ask<T>(model: string, system: string, user: string, { name
         model,
         messages: [{ role: "system", content: system }, { role: "user", content: user }],
         temperature: 0.2,
-        // Comparing two sentences needs more thought than writing one.
-        reasoning_effort: model === READER ? "medium" : "low",
+        // In our test the reader was as good without extra thinking, and four times faster.
+        reasoning_effort: model === READER ? "none" : "low",
         max_completion_tokens: 1200,
         response_format: { type: "json_schema", json_schema: { name, strict: true, schema } },
       }),
