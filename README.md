@@ -21,6 +21,8 @@ npm run dev
 
 Then open http://localhost:3000.
 
+The page works without a database. The live version uses Postgres on Neon, and `.env.example` lists the settings.
+
 `npm run check` looks for leaked keys, then runs the code rules, the tests and a full build. GitHub runs the same check after every change.
 
 ## Where things are
@@ -28,15 +30,18 @@ Then open http://localhost:3000.
 | Folder | What is inside |
 | --- | --- |
 | `content/` | The official pages Lumi may use |
+| `drizzle/` | The SQL that creates the database tables |
 | `src/app/` | The pages people see, and the server addresses |
+| `src/db/` | The tables, explained, and the daily limits |
 | `src/lib/` | Reading official pages and finding a sentence word for word |
-| `tests/` | The tests |
+| `tests/` | The tests, with a small practice database |
 
 ## How Lumi treats official pages
 
+- It visits each page once a night, and at most three times a day.
 - It opens a page only when the site's `robots.txt` allows it, and it uses its own name, `LumiBot`.
 - It never works around a block.
-- It keeps short quotes and links to the page. This repository holds no full copies.
+- It shows short quotes and links to the page. The text it searches stays in a private database, and this repository holds no copies.
 
 ## Credit
 

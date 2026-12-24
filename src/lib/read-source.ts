@@ -1,6 +1,6 @@
 import type { Source } from "@content/sources";
 import { mayRead } from "./robots";
-import { hasSentence, pageText } from "./text";
+import { hasSentence, type Passage, readPassages } from "./text";
 
 const AGENT = "LumiBot";
 const HEADERS = {
@@ -9,13 +9,11 @@ const HEADERS = {
   "Accept-Language": "en",
 };
 
-export type SourceCheck = {
-  id: string;
-  institution: string;
-  title: string;
-  url: string;
+export type Reading = {
   result: "found" | "changed" | "not-allowed" | "unreachable";
   status: number | null;
+  /** Empty when the page could not be read. */
+  passages: Passage[];
 };
 
 const open = (url: string | URL) =>
@@ -29,17 +27,18 @@ async function allowed(url: URL) {
 }
 
 /** Opens one official page and looks for the sentence we expect. It never works around a refusal. */
-export async function checkSource(source: Source): Promise<SourceCheck> {
-  const { id, institution, title, url, sentence } = source;
-  const answer = (result: SourceCheck["result"], status: number | null = null) =>
-    ({ id, institution, title, url, result, status });
+export async function readSource({ url, sentence }: Source): Promise<Reading> {
+  const failed = (result: Reading["result"], status: number | null = null) => ({ result, status, passages: [] });
 
   try {
-    if (!(await allowed(new URL(url)))) return answer("not-allowed");
+    if (!(await allowed(new URL(url)))) return failed("not-allowed");
     const reply = await open(url);
-    if (!reply.ok) return answer("unreachable", reply.status);
-    return answer(hasSentence(pageText(await reply.text()), sentence) ? "found" : "changed", reply.status);
+    if (!reply.ok) return failed("unreachable", reply.status);
+    const passages = readPassages(await reply.text());
+    // The whole sentence must sit in one passage, because one passage is all the AI will see.
+    const found = passages.some(({ body }) => hasSentence(body, sentence));
+    return { result: found ? "found" : "changed", status: reply.status, passages };
   } catch {
-    return answer("unreachable");
+    return failed("unreachable");
   }
 }

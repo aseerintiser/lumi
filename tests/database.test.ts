@@ -1,0 +1,64 @@
+import { PGlite } from "@electric-sql/pglite";
+import { asc, sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import { beforeEach, expect, it } from "vitest";
+import type { Database } from "@/db/client";
+import { checks, passages, sources } from "@/db/schema";
+import { takeOne } from "@/db/usage";
+import type { Reading } from "@/lib/read-source";
+import { refresh } from "@/lib/refresh";
+
+let db: Database;
+
+beforeEach(async () => {
+  const practice = drizzle(new PGlite());
+  await migrate(practice, { migrationsFolder: "drizzle" });
+  db = practice;
+});
+
+const page = { id: "a", institution: "Office", title: "Rooms", url: "https://example.org/rooms", sentence: "Rooms cost 10 euros." };
+const reading = (...bodies: string[]): Reading => ({
+  result: "found",
+  status: 200,
+  passages: bodies.map((body) => ({ heading: "Prices", body })),
+});
+
+it("saves the passages and finds one by a word from a question", async () => {
+  await refresh(db, [page], async () => reading("Rooms cost 10 euros.", "Bring your own towels."));
+  const hits = await db
+    .select({ body: passages.body })
+    .from(passages)
+    .where(sql`${passages.search} @@ plainto_tsquery('english', 'towel')`);
+  expect(hits).toEqual([{ body: "Bring your own towels." }]);
+});
+
+it("replaces old text, and removes passages that are gone", async () => {
+  await refresh(db, [page], async () => reading("One.", "Two.", "Three."));
+  await refresh(db, [page], async () => reading("One.", "New."));
+  const rows = await db.select({ body: passages.body }).from(passages).orderBy(asc(passages.position));
+  expect(rows.map(({ body }) => body)).toEqual(["One.", "New."]);
+});
+
+it("keeps the old text and its date when a page cannot be read", async () => {
+  await refresh(db, [page], async () => reading("One."));
+  const [before] = await db.select().from(sources);
+  await refresh(db, [page], async () => ({ result: "unreachable", status: 503, passages: [] }));
+  const [after] = await db.select().from(sources);
+  expect(after).toEqual({ ...before, result: "unreachable" });
+  expect(await db.$count(passages)).toBe(1);
+  expect(await db.$count(checks)).toBe(2);
+});
+
+it("removes a page that is no longer on the list", async () => {
+  await refresh(db, [page, { ...page, id: "b", url: "https://example.org/b" }], async () => reading("One."));
+  await refresh(db, [page], async () => reading("One."));
+  expect(await db.$count(sources)).toBe(1);
+  expect(await db.$count(passages)).toBe(1);
+});
+
+it("stops at the daily limit, even when many ask at once", async () => {
+  const results = await Promise.all(Array.from({ length: 6 }, () => takeOne(db, "refresh", 3)));
+  expect(results.filter(Boolean)).toHaveLength(3);
+  expect(await takeOne(db, "replies", 1)).toBe(true);
+});
