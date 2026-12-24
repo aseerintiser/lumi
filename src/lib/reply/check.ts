@@ -47,22 +47,33 @@ const FOR: [string, RegExp][] = [
 /** A long sentence can hide a claim that its proof does not have. */
 const MOST_WORDS = 28;
 
-/** Finds the whole official sentence around a quote, so a small "no" at its start can never be cut off. */
+const sentencesOf = (body: string) =>
+  body.split("\n").flatMap((line) => normalise(line).split(/(?<=[.!?]["')]?)\s+(?=[A-ZÄÖÅ"(])/));
+
+const wordsOf = (text: string) => normalise(text).toLowerCase().match(/[\p{L}\p{N}€]+/gu) ?? [];
+
+/** True when all words stand in the sentence in the same order, even if some words between them were skipped. */
+function follows(sentence: string, quote: string) {
+  const wanted = wordsOf(quote);
+  let next = 0;
+  for (const word of wordsOf(sentence)) if (word === wanted[next]) next += 1;
+  return wanted.length > 4 && next === wanted.length;
+}
+
+/**
+ * Finds the official sentence a quote comes from, and gives the whole sentence.
+ * So a small "no" at its start can never be cut off, and a shortened quote still shows the real words.
+ */
 export function wholeSentence(body: string, quote: string) {
-  // If the AI skipped some words with "...", the longest part still leads to the whole sentence.
-  const parts = normalise(quote).split(/\s*\.\.\.\s*/).map((part) => part.replace(/[.\s]+$/, ""));
-  const wanted = parts.reduce((longest, part) => (part.length > longest.length ? part : longest), "");
+  const wanted = normalise(quote).replace(/[.\s]+$/, "");
   if (wanted.length < 8) return null;
-  for (const line of body.split("\n")) {
-    const text = normalise(line);
-    const start = text.indexOf(wanted);
-    if (start < 0) continue;
-    const cuts = [0, ...[...text.matchAll(/[.!?]["')]?\s+(?=[A-ZÄÖÅ"(])/g)].map((cut) => cut.index + cut[0].length), text.length];
-    const from = cuts.findLast((cut) => cut <= start)!;
-    const to = cuts.find((cut) => cut >= start + wanted.length)!;
-    return text.slice(from, to).trim();
-  }
-  return null;
+  const text = body.split("\n").map(normalise).find((line) => line.includes(wanted));
+  if (!text) return sentencesOf(body).find((sentence) => follows(sentence, quote)) ?? null;
+  const start = text.indexOf(wanted);
+  const cuts = [0, ...[...text.matchAll(/[.!?]["')]?\s+(?=[A-ZÄÖÅ"(])/g)].map((cut) => cut.index + cut[0].length), text.length];
+  const from = cuts.findLast((cut) => cut <= start)!;
+  const to = cuts.find((cut) => cut >= start + wanted.length)!;
+  return text.slice(from, to).trim();
 }
 
 /** Says why Lumi's words go further than the official sentence, or null when they do not. */
@@ -76,6 +87,7 @@ export function goesTooFar(text: string, sentence: string, heading: string) {
   const line = plain(sentence);
   if (STRONG.some(([strong, support]) => strong.test(said) && !support.test(line))) return "a stronger word than the sentence";
   // The heading may say it for Lumi, because the heading is shown beside the sentence.
+  if (/\ba possible\b/.test(line) && !/\b(if|may|might|can|could|possible|possibly)\b/.test(said)) return "a promise that the sentence does not make";
   const lost = FOR.find(([, words]) => words.test(line) && !words.test(said) && !words.test(plain(heading)));
   if (lost) return `it left out: ${lost[0]}`;
   if (said.split(" ").length > MOST_WORDS) return "too much in one sentence";

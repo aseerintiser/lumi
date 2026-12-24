@@ -59,9 +59,9 @@ it("removes small talk that carries a fact", async () => {
 
 it("names the thing that is on no page, but only if the person wrote it", async () => {
   const sky = await ask("How do I apply for Sky Tower, and what is the deposit?", pretend({ facts: [fact], notFound: "Sky Tower" }));
-  expect(sky.reply).toMatchObject({ kind: "answer", notFound: "Sky Tower" });
+  expect(sky.reply).toEqual({ kind: "not-found", notFound: "Sky Tower" });
   const invented = await ask("What is the deposit?", pretend({ facts: [fact], notFound: "Sky Tower" }));
-  expect(invented.reply).toMatchObject({ notFound: null });
+  expect(invented.reply).toMatchObject({ kind: "answer", facts: [{ sentence }] });
 });
 
 it("never sends an emergency to an AI", async () => {

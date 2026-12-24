@@ -20,6 +20,12 @@ it("stops numbers, dates and strong words that the sentence does not have", () =
   expect(far("Families cannot apply.", "Families can apply with this form.")).toBe(true);
 });
 
+it("does not promise what is only possible", () => {
+  const offer = "A possible apartment offer will be sent within 3-6 weeks after applying.";
+  expect(far("You will get an offer 3-6 weeks after applying.", offer)).toBe(true);
+  expect(far("If TOAS has a room for you, the offer comes 3-6 weeks after applying.", offer)).toBe(false);
+});
+
 it("chooses what to show in bold", () => {
   expect(keyWords("Apply one or two months before you arrive.", "")).toBe("one or two months");
   expect(keyWords("The deposit is 300 €.", "wrong words")).toBe("300 €");
@@ -39,7 +45,9 @@ it("shows the whole sentence, so a small no cannot be cut off", () => {
   expect(wholeSentence(body, "family apartments are offered with this application")).toBe(
     "No family apartments are offered with this application.",
   );
-  expect(wholeSentence(body, "Single rooms ... furniture.")).toBe("Single rooms have furniture.");
+  const table = "family apartment or two people in a studio facility usage fee 35 €/month\nsingle person facility usage fee 23 €/month";
+  expect(wholeSentence(table, "family apartment facility usage fee 35 €/month")).toBe(table.split("\n")[0]);
+  expect(wholeSentence(table, "family apartment facility usage fee 23 €/month")).toBeNull();
   expect(wholeSentence(body, "Pets are welcome in every room.")).toBeNull();
 });
 

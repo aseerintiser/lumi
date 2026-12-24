@@ -37,7 +37,7 @@ export type Fact = {
 export type Removed = { text: string; quote: string; reason: string };
 
 export type Reply =
-  | { kind: "answer"; opening: string | null; notFound: string | null; facts: Fact[]; question: string | null }
+  | { kind: "answer"; opening: string | null; facts: Fact[]; question: string | null }
   | { kind: "talk"; text: string }
   | { kind: "not-found"; notFound: string | null }
   | { kind: "urgent" }

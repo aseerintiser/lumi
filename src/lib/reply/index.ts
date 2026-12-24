@@ -35,9 +35,12 @@ export async function answer(db: Database, messages: Message[], call: typeof ask
   const question = talk(draft.question);
   const notFound = missingName(draft.notFound, messages.at(-1)!.text, found);
 
+  // A building that is on no page gets a clear answer, not facts about something else.
+  if (notFound) return end({ kind: "not-found", notFound }, found, removed);
+
   let facts = draft.kind === "answer" ? draft.facts.slice(0, 3).flatMap((fact) => prove(fact, found, removed)) : [];
-  if (draft.kind === "answer" && !facts.length) return end({ kind: "not-found", notFound }, found, removed);
-  if (draft.kind === "none") return end({ kind: "not-found", notFound }, found, removed);
+  if (draft.kind === "answer" && !facts.length) return end({ kind: "not-found", notFound: null }, found, removed);
+  if (draft.kind === "none") return end({ kind: "not-found", notFound: null }, found, removed);
 
   // The second AI reads what is left. Without its yes, only the official sentence stays.
   if (opening || facts.some(({ text }) => text)) {
@@ -60,8 +63,8 @@ export async function answer(db: Database, messages: Message[], call: typeof ask
     facts.sort((a, b) => Number(!a.text) - Number(!b.text));
   }
 
-  if (draft.kind === "talk") return end(opening ? { kind: "talk", text: opening } : { kind: "not-found", notFound }, found, removed);
-  return end({ kind: "answer", opening, notFound, facts, question }, found, removed);
+  if (draft.kind === "talk") return end(opening ? { kind: "talk", text: opening } : { kind: "not-found", notFound: null }, found, removed);
+  return end({ kind: "answer", opening, facts, question }, found, removed);
 }
 
 /** Accepts a missing name only if the person wrote it and no page has it. */

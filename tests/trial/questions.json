@@ -121,7 +121,7 @@
       }
     ],
     "proof": [
-      "famil"
+      "pouse"
     ]
   },
   {
@@ -155,7 +155,7 @@
       }
     ],
     "proof": [
-      "35"
+      "35 €"
     ]
   },
   {
@@ -372,7 +372,7 @@
   },
   {
     "id": "new-moon",
-    "expect": "any",
+    "expect": "not-found",
     "messages": [
       {
         "from": "person",
