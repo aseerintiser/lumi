@@ -65,7 +65,10 @@ export function readPassages(html: string): Passage[] {
     }
   }
   // "Apply here" and other short links say nothing that Lumi could quote.
-  return passages.filter(({ body }) => /[.!?:\d]/.test(body) || body.length > 60);
+  // Text above the first heading without one full sentence is a menu.
+  return passages.filter(
+    ({ heading, body }) => (heading || /[.!?]["')]?\s*$/m.test(body)) && (/[.!?:\d]/.test(body) || body.length > 60),
+  );
 }
 
 /** Menus and contact boxes stand on every page of a site. What is the same on two pages is not an answer. */

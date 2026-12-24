@@ -26,7 +26,7 @@ const PRINCIPLES: { name: string; meaning: string; now: string; show?: string; s
   {
     name: "Scope-stated",
     meaning: "Honest about what it covers.",
-    now: "Lumi says that it is an AI, asks for your city, and names the right office when it does not know a city.",
+    now: "Lumi says that it is an AI, asks for your city, and names the right office when it has no answer.",
   },
   {
     name: "Verification-supporting",
@@ -45,7 +45,7 @@ const PRINCIPLES: { name: string; meaning: string; now: string; show?: string; s
   {
     name: "Vulnerability-aware",
     meaning: "Careful about who is asking, and why.",
-    now: "Emergency words lead to phone numbers without any AI. Lumi asks if you come alone or with family.",
+    now: "No AI reads messages about health or danger. Lumi shows who to call, and asks if you come alone or with family.",
     show: "stress",
     see: "Tell Lumi it is stressful",
   },
@@ -93,7 +93,6 @@ export default function Study() {
               {now}
               {show && (
                 <>
-                  <br />
                   <Link className="see" href={`/?show=${show}`}>{see}</Link>
                 </>
               )}

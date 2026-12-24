@@ -1,5 +1,6 @@
-import { contacts, questions } from "@content/answers";
+import { questions } from "@content/answers";
 import { cities, cityById } from "@content/cities";
+import { contacts } from "@content/contacts";
 import { Icon } from "@/components/icons";
 import type { Situation } from "@/lib/reply/types";
 import type { soFar, View } from "./talk";
@@ -16,11 +17,22 @@ type Props = {
 /** What stands under a reply: choices, a form, a person to call, or the list of what we know. */
 export function Extra({ view, last, situation, list, onChoose, onAsk }: Props) {
   const contact = situation.city ? contacts[situation.city] : undefined;
-  const form = contact && <Go href={contact.form[situation.coming ?? "alone"]}>Open the {cityById(situation.city)?.office.short} form</Go>;
+  const office = cityById(situation.city)?.office.short;
+  const form = contact && (
+    <>
+      <Go href={(situation.coming === "family" && contact.familyForm) || contact.form}>Open the {office} form</Go>
+      {contact.exchange && (
+        <a className="link" href={contact.exchange} target="_blank" rel="noopener">
+          <Icon name="out" size={18} />
+          Exchange students: read this page first
+        </a>
+      )}
+    </>
+  );
   const call = contact && (
     <a className="link" href={`tel:${contact.tel}`}>
       <Icon name="phone" size={19} />
-      Call {cityById(situation.city)?.office.short}, {contact.phone}
+      Call {office}, {contact.phone}
     </a>
   );
 
@@ -41,8 +53,8 @@ export function Extra({ view, last, situation, list, onChoose, onAsk }: Props) {
         </div>
       ) : null;
     case "office": {
-      const office = cityById(view.office)!.office;
-      return <div className="proof"><Go href={office.url}>Open the {office.short} website</Go></div>;
+      const other = cityById(view.office)!.office;
+      return <div className="proof"><Go href={other.url}>Open {other.short}</Go></div>;
     }
     case "guide":
       return <div className="proof"><Go href={view.place?.url ?? "https://www.infofinland.fi/en"}>Open {view.place?.name ?? "InfoFinland, the official guide"}</Go></div>;
@@ -54,11 +66,11 @@ export function Extra({ view, last, situation, list, onChoose, onAsk }: Props) {
       return (
         <div className="card people">
           <div className="source">
-            <span className="tag">{cityById(situation.city)?.office.short}</span>
+            <span className="tag">{office}</span>
             <span>Housing office in {cityById(situation.city)?.name}</span>
           </div>
           <a href={`tel:${contact.tel}`}><Icon name="phone" /><span><b>{contact.phone}</b>{contact.phoneHours}</span></a>
-          <a href={`mailto:${contact.email}`}><Icon name="mail" /><span><b>{contact.email}</b>Email</span></a>
+          {contact.email && <a href={`mailto:${contact.email}`}><Icon name="mail" /><span><b>{contact.email}</b>Email</span></a>}
           <a href={contact.page} target="_blank" rel="noopener"><Icon name="pin" /><span><b>{contact.address}</b>{contact.addressHours}</span></a>
         </div>
       );

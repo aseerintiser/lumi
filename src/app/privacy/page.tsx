@@ -21,7 +21,7 @@ export default function Privacy() {
       </p>
       <p>
         <b>Please leave out names, ID numbers and health details.</b> When you tap a ready question, no AI company gets
-        anything.
+        anything. Messages with words about health or danger also go to no AI, but a word list can miss some.
       </p>
 
       <h2>What is saved</h2>

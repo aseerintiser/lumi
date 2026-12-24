@@ -8,7 +8,7 @@ Lumi answers in simple words. Under each fact it shows the exact sentence from t
 
 ## Status
 
-The chat works at https://lumi.aseer.design for student housing in Tampere. More cities and topics come next. Search engines cannot see the site yet.
+The chat works at https://lumi.aseer.design for student housing in ten Finnish cities, and for banks, work and student healthcare in the whole country. Search engines cannot see the site yet.
 
 ## Run it
 
@@ -29,7 +29,7 @@ The ready questions work without a database or an AI key. Typed questions need b
 
 | Folder | What is inside |
 | --- | --- |
-| `content/` | The official pages Lumi may use, the cities and the ready answers |
+| `content/` | The official pages Lumi may use, the cities, the contacts and the ready answers for each city |
 | `drizzle/` | The SQL that creates the database tables |
 | `src/app/` | The pages people see, and the server addresses |
 | `src/db/` | The tables, explained, and the daily limits |

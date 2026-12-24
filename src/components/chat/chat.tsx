@@ -6,12 +6,13 @@ import { cityById, cityIn } from "@content/cities";
 import { Icon } from "@/components/icons";
 import { SmallLantern } from "@/components/lantern";
 import { Logo } from "@/components/logo";
+import { isUrgent } from "@/lib/reply/urgent";
 import type { Message, Reply, Situation, Steps } from "@/lib/reply/types";
 import { Check } from "./check";
 import { Extra } from "./extra";
 import { HowChecked } from "./how-checked";
 import { Menu } from "./menu";
-import { comingLabel, type Entry, nextQuestions, type Page, type Proof, sayReady, sayReply, soFar, type View } from "./talk";
+import { comingLabel, type Entry, isExchange, nextQuestions, type Page, type Proof, sayReady, sayReply, soFar, type View } from "./talk";
 import "./chat.css";
 import { bare, Official, Two, Words } from "./words";
 
@@ -84,7 +85,7 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
 
   /** Answers a ready question, or asks what is missing first. */
   function tell(id: string, now: Situation, before: Entry[], typed?: string) {
-    const view = sayReady(id, now, page);
+    const view = sayReady(id, now, page, isExchange(before));
     if (!view) return void ask(typed ?? questions[id]!, now, before);
     setWaiting(view.extra === "cities" || view.extra === "coming" ? { id, text: typed } : null);
     say(view, before);
@@ -115,7 +116,7 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
     setSituation(known);
     setBusy(false);
     setWaiting(answer.reply.kind === "which-city" ? { text } : null);
-    say(sayReply(answer.reply, answer.steps, known, text), before);
+    say(sayReply(answer.reply, answer.steps, known, page, text), before);
   }
 
   function send(text: string, id?: string) {
@@ -124,6 +125,8 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
     setDraft("");
     const before: Entry[] = [...entries, { type: "you", text: said }];
     setEntries(before);
+    // Danger and sudden illness never leave this device. The numbers come at once.
+    if (isUrgent(said)) return say(sayReply({ kind: "urgent" }, undefined, situation, page), before);
     const city = cityIn(said);
     const now = city ? { ...situation, city: city.id } : situation;
     if (city) setSituation(now);
@@ -158,7 +161,7 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
     const marked = entries.map((entry): Entry => {
       if (entry.type !== "lumi" || entry.past || !entry.view.proofs.length) return entry;
       const { ready } = entry.view;
-      const same = ready && sayReady(ready, now, page)?.text === entry.view.text;
+      const same = ready && sayReady(ready, now, page, isExchange(entries))?.text === entry.view.text;
       if (same) return entry;
       if (ready) last = ready;
       return { ...entry, past: ready ? "Not for you now" : "Asked before you changed this" };
@@ -193,7 +196,7 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
   };
 
   const newest = entries.findLastIndex(({ type }) => type === "lumi");
-  const next = busy ? [] : nextQuestions(entries, situation, page, 3);
+  const next = busy ? [] : nextQuestions(entries, situation, page, started ? 3 : 4);
   const opened = open && entries[open.entry]?.type === "lumi" ? (entries[open.entry] as Extract<Entry, { type: "lumi" }>) : null;
 
   return (
@@ -274,7 +277,7 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
             onChange={(event) => setDraft(event.target.value)}
             maxLength={300}
             autoComplete="off"
-            placeholder="Ask about housing"
+            placeholder="Ask about life in Finland"
           />
           <button aria-label="Send" disabled={busy}>
             <Icon name="up" size={22} />

@@ -68,7 +68,7 @@ it("gives every visitor an own limit", async () => {
 });
 
 it("takes a ready answer away when its proof is gone, and gives it back when it returns", async () => {
-  const ready = { id: "cost", city: "tampere", coming: "anyone" as const, text: "", source: "a", heading: "Prices", sentence: "Rooms cost [10 euros].", next: [] };
+  const ready = { id: "cost", city: "tampere", coming: "anyone" as const, facts: [{ text: "", source: "a", heading: "Prices", sentence: "Rooms cost [10 euros]." }], next: [] };
   await refresh(db, [page], async () => reading("Rooms cost 10 euros."));
   expect(await checkAnswers(db, [ready])).toEqual([]);
   await refresh(db, [page], async () => reading("Rooms cost 12 euros."));

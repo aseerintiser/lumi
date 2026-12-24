@@ -11,7 +11,7 @@ export default async function Home() {
           <div className="hello">
             <h1>Hi, I am Lumi.</h1>
             <p>
-              Ask me about student housing in Finland. I am an AI. I look for the answer on official pages and show you
+              Ask me about student homes, banks and healthcare in Finland. I am an AI. I look on official pages and show you
               where it says so.
             </p>
           </div>

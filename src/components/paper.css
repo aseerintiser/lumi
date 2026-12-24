@@ -20,7 +20,7 @@
 .paper .rows > div { display: grid; gap: 4px 20px; padding: 16px 0; border-bottom: 1px solid var(--line); }
 .paper .rows dt { font-weight: 600; }
 .paper .rows small { font-size: 0.94rem; color: var(--quiet); }
-.paper .rows .see { display: inline-flex; align-items: center; min-height: 44px; margin-top: 2px; }
+.paper .rows .see { display: flex; width: fit-content; align-items: center; min-height: 44px; line-height: 1.35; }
 .paper .then { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 24px; }
 .paper .then img { width: 100%; height: auto; display: block; border-radius: 14px; border: 1px solid var(--line); }
 .paper figcaption { font-size: 0.94rem; line-height: 1.4; color: var(--quiet); margin-top: 10px; }

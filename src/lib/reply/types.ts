@@ -48,6 +48,8 @@ export type Reply =
   /** A city where Lumi has no housing pages yet. */
   | { kind: "elsewhere"; city: string }
   | { kind: "urgent" }
+  /** A question about health. No AI reads it. */
+  | { kind: "health" }
   | { kind: "limit" }
   | { kind: "unavailable" };
 

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { setTimeout as wait } from "node:timers/promises";
 import { and, eq, gte, lt, notInArray, sql } from "drizzle-orm";
 import type { Ready } from "@content/answers";
 import type { Source } from "@content/sources";
@@ -8,12 +9,26 @@ import { today } from "@/db/usage";
 import { type Reading, readSource } from "./read-source";
 import { hasSentence, withoutRepeats } from "./text";
 
+/** Reads different sites at the same time, but the pages of one site one after the other, with a pause. */
+async function readAll(list: Source[], read: (source: Source) => Promise<Reading>) {
+  const readings = new Map<string, Reading>();
+  const sites = Map.groupBy(list, ({ url }) => new URL(url).host);
+  await Promise.all(
+    [...sites].map(async ([host, pages]) => {
+      for (const [index, source] of pages.entries()) {
+        if (index) await wait(host.endsWith("psoas.fi") ? 5_000 : 1_000); // PSOAS asks for five seconds.
+        readings.set(source.id, await read(source));
+      }
+    }),
+  );
+  return list.map(({ id }) => readings.get(id)!);
+}
+
 /** Reads every official page once and saves what changed. An unreadable page keeps its old text and date. */
 export async function refresh(db: Database, list: Source[], read: (source: Source) => Promise<Reading> = readSource) {
   await db.delete(sources).where(notInArray(sources.id, list.map(({ id }) => id)));
 
-  const readings: Reading[] = [];
-  for (const source of list) readings.push(await read(source));
+  const readings = await readAll(list, read);
   const texts = withoutRepeats(readings.map(({ passages }) => passages));
 
   const report: { id: string; result: Reading["result"]; passages: number }[] = [];
@@ -51,9 +66,10 @@ export async function checkAnswers(db: Database, list: Ready[]) {
 
   const gone: string[] = [];
   for (const answer of list) {
-    const { source, sentence, other } = answer;
+    const { facts, other } = answer;
+    const { source, sentence } = facts[0]!;
     const id = readyId(answer);
-    const found = has(source, sentence) && (!other || has(other.source, other.sentence));
+    const found = [...facts, ...(other ? [other] : [])].every((fact) => has(fact.source, fact.sentence));
     if (!found) gone.push(id);
     const row = { sourceId: source, sentence: sentence.replace(/[[\]]/g, ""), found, checkedAt: sql`now()` };
     await db.insert(answers).values({ id, ...row }).onConflictDoUpdate({ target: answers.id, set: row });

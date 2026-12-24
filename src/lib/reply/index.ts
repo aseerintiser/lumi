@@ -1,4 +1,5 @@
 import { cityIn } from "@content/cities";
+import { isHealth } from "@content/health";
 import { covers } from "@content/sources";
 import type { Database } from "@/db/client";
 import { takeOne } from "@/db/usage";
@@ -22,6 +23,10 @@ export type Result = { reply: Reply; situation: Situation; steps: Steps };
 /** Words that show the question is about a home. Homes differ from city to city. */
 const HOUSING = /\b(room|roommate|apartment|flat|studio|hous(e|ing)|home|dorm\w*|accommodation|rent\w*|deposit|tenan\w+|landlord|furni\w+|move in|keys?|live (in|with|there|together)|place to (live|stay)|apply|application)\b/i;
 
+/** "Apply for a bank account" is not about a home, but "pay the rent from my bank" is. */
+const OTHER = /\b(bank\w*|visa|permit|tax\w*|insurance|phone|sim|jobs?|work\w*|school|course)\b/i;
+const HOME = /\b(room|apartment|flat|studio|hous(e|ing)|dorm\w*|rent\w*|deposit|tenan\w+|landlord|furni\w+|keys?)\b/i;
+
 export async function answer(db: Database, messages: Message[], given: Situation, options: Options = {}): Promise<Result> {
   const started = Date.now();
   const last = messages.at(-1)?.text ?? "";
@@ -32,7 +37,8 @@ export async function answer(db: Database, messages: Message[], given: Situation
   const end = (reply: Reply): Result => ({ reply, situation, steps: { ...steps, seconds: (Date.now() - started) / 1000 } });
 
   if (isUrgent(last)) return end({ kind: "urgent" });
-  if (HOUSING.test(last)) {
+  if (isHealth(last)) return end({ kind: "health" });
+  if (HOUSING.test(last) && !(OTHER.test(last) && !HOME.test(last))) {
     if (!situation.city) return end({ kind: "which-city" });
     if (!covers(situation.city)) return end({ kind: "elsewhere", city: situation.city });
   }

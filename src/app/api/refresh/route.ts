@@ -6,7 +6,7 @@ import { takeOne } from "@/db/usage";
 import { checkAnswers, refresh } from "@/lib/refresh";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 120;
+export const maxDuration = 200;
 
 /** Vercel opens this address every night. Three runs a day is the most, so nobody can use it to flood the official sites. */
 export async function GET() {

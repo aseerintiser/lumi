@@ -1,4 +1,4 @@
-/** Where to look when a question is not about housing. Lumi does not read these pages, it only opens the right door. */
+/** Where to look when Lumi's own pages have no answer. Lumi does not read these sites, it only opens the right door. */
 export type Place = { about: string; name: string; url: string; asked: RegExp };
 
 export const places: Place[] = [

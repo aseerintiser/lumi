@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { covers, sources } from "@content/sources";
 import { cities } from "@content/cities";
+import { sources } from "@content/sources";
 import "@/components/steps.css";
 import { Paper } from "@/components/paper";
 import { pageState } from "@/lib/page-state";
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "How Lumi works" };
 export default async function How() {
   const state = await pageState();
   const read = readAt(state.readAt);
-  const known = cities.filter(({ id }) => covers(id)).map(({ name }) => name);
+  const places = [{ id: "finland", name: "All of Finland" }, ...cities.filter(({ id }) => id !== "other")].map(({ id, name }) => ({ name, pages: sources.filter(({ place }) => place === id) }));
   return (
     <Paper
       title="How Lumi works"
@@ -58,10 +58,16 @@ export default async function How() {
         kind of mistake.
       </p>
 
+      <h2>Health and danger</h2>
+      <p>
+        No AI reads a message with words about health or danger. Lumi shows the emergency numbers or the student health
+        service at once. A word list always misses some messages, so the numbers are also in the menu.
+      </p>
+
       <h2>What Lumi cannot do</h2>
       <ul>
         <li>It can still be wrong. No check is perfect, so read the official sentence before you pay or sign.</li>
-        <li>It knows housing in {known.join(", ")} for now. For other cities it names the right office.</li>
+        <li>It knows the student housing offices in ten cities. It does not know homes from private landlords.</li>
         <li>It cannot see your application, and it does not decide anything.</li>
         <li>On a busy day the free AI messages can run out. The ready questions always work.</li>
       </ul>
@@ -69,10 +75,14 @@ export default async function How() {
       <h2>The pages it reads</h2>
       {read && <p>Last read on {read}.</p>}
       <dl className="rows">
-        {sources.map(({ id, institution, title, url }) => (
-          <div key={id}>
-            <dt>{institution}</dt>
-            <dd><a href={url}>{title}</a></dd>
+        {places.map(({ name, pages }) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>
+              {pages.map(({ id, institution, title, url }) => (
+                <a key={id} className="see" href={url}>{institution}: {title}</a>
+              ))}
+            </dd>
           </div>
         ))}
       </dl>

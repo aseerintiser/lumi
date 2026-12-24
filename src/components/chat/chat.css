@@ -99,6 +99,7 @@ mark { color: inherit; background: var(--light); padding: 0.04em 0.12em; margin:
 .next { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .next button { min-height: 44px; padding: 6px 15px; border-radius: 22px; font-weight: 500; font-size: 0.97rem; line-height: 1.2; background: var(--chip); }
 @media (max-width: 599px) { .app:not(.start) .next button:nth-child(3) { display: none; } }
+@media (max-height: 740px) { .start .next button:nth-child(n + 3) { display: none; } .scene { height: 150px; } .start .log { padding-bottom: 12px; } .hello { padding-top: 16px; } }
 .box { display: flex; background: var(--background); border-radius: 16px; padding: 4px; box-shadow: inset 0 0 0 1.5px var(--box); }
 .box:focus-within { box-shadow: inset 0 0 0 3px var(--focus); }
 .box input { flex: 1; border: 0; background: none; outline: 0; min-height: 48px; padding: 0 4px 0 14px; font-size: 1.06rem; }

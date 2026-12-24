@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { contacts } from "@content/answers";
+import { contacts } from "@content/contacts";
 import { Icon } from "@/components/icons";
 import { Lantern } from "@/components/lantern";
 import { Sheet } from "./sheet";

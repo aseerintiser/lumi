@@ -108,7 +108,7 @@ it("asks for the city first, hears it in the message, and is honest about cities
   const call = pretend({ facts: [fact] });
   const from = (text: string, city: string | null) => answer(db, [{ from: "person", text }], { city, coming: null }, { call });
   expect((await from("How much is the deposit?", null)).reply).toEqual({ kind: "which-city" });
-  expect((await from("How do I get a room in Vaasa?", "tampere")).reply).toEqual({ kind: "elsewhere", city: "vaasa" });
+  expect((await from("How do I get a room in Lahti?", "tampere")).reply).toEqual({ kind: "elsewhere", city: "other" });
   expect(call).not.toHaveBeenCalled();
   const heard = await from("How much is the deposit in Tampere?", null);
   expect(heard.situation.city).toBe("tampere");
@@ -126,4 +126,13 @@ it("shows one official sentence once, also when two facts come from it", () => {
   const source = { institution: "Office", title: "Rooms", url: "https://example.org/a", heading: "Keys", readAt: null };
   const fact = (text: string | null, from = sentence) => ({ text, key: null, sentence: from, source });
   expect(together([fact("One."), fact("Two."), fact(null), fact(null, "Another sentence.")]).map(({ text }) => text)).toEqual(["One. Two.", null]);
+});
+
+it("sends no health question to an AI, and asks no city for a bank question", async () => {
+  const call = pretend({ kind: "none" });
+  const reply = async (text: string) => (await answer(db, [{ from: "person", text }], { city: null, coming: null }, { call })).reply.kind;
+  expect(await reply("I have a fever since two days")).toBe("health");
+  expect(call).not.toHaveBeenCalled();
+  expect(await reply("Which papers do I need to apply for a bank account?")).toBe("not-found");
+  expect(await reply("Can I pay the rent from my bank at home?")).toBe("which-city");
 });
