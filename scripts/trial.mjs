@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
 
+// Set COMPANY=cloudflare to test only the backup.
 const [address, file, ...only] = process.argv.slice(2);
 const all = JSON.parse(readFileSync(new URL("../tests/trial/questions.json", import.meta.url), "utf8"));
 const questions = all.filter(({ id }) => !only.length || only.includes(id));
@@ -19,7 +20,7 @@ for (const { id, expect, messages, proof } of questions) {
   const response = await fetch(chat, {
     method: "POST",
     headers: { "Content-Type": "application/json", cookie },
-    body: JSON.stringify({ messages }),
+    body: JSON.stringify({ messages, only: process.env.COMPANY }),
   });
   const { reply, removed, found } = await response.json();
   const seconds = (Date.now() - started) / 1000;
@@ -28,6 +29,6 @@ for (const { id, expect, messages, proof } of questions) {
   results.push({ id, expect, right, seconds, asked: messages.at(-1).text, reply, removed, found });
   writeFileSync(file, `${JSON.stringify(results, null, 2)}\n`);
   console.log(`${right ? "right" : "LOOK "}  ${id}: ${reply.kind}, ${seconds.toFixed(1)} s`);
-  if (reply.kind !== "urgent") await wait(20_000);
+  if (reply.kind !== "urgent") await wait(process.env.COMPANY === "cloudflare" ? 3_000 : 20_000);
 }
 console.log(`${results.filter(({ right }) => right).length} of ${results.length} as expected`);

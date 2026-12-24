@@ -1,11 +1,14 @@
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
+import { sql } from "drizzle-orm";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { Database } from "@/db/client";
+import { usage } from "@/db/schema";
 import { refresh } from "@/lib/refresh";
 import { answer } from "@/lib/reply";
-import { READER } from "@/lib/reply/model";
+import { draftShape, type Service } from "@/lib/reply/model";
+import { COMPARE } from "@/lib/reply/prompts";
 import type { Draft } from "@/lib/reply/types";
 
 let db: Database;
@@ -26,8 +29,8 @@ const yes = { difference: "none", misleads: false };
 
 /** Stands in for both AIs, so the tests need no key. */
 const pretend = (draft: Partial<Draft>, verdict: unknown = { talkHasFact: false, pairs: [yes] }) =>
-  vi.fn(async (model: string) => (model === READER ? verdict : { kind: "answer", opening: "", facts: [], notFound: "", question: "", ...draft })) as never;
-const ask = (text: string, call: never) => answer(db, [{ from: "person", text }], call);
+  vi.fn(async (_: Service, system: string) => (system === COMPARE ? verdict : { kind: "answer", opening: "", facts: [], notFound: "", question: "", ...draft })) as never;
+const ask = (text: string, call: never) => answer(db, [{ from: "person", text }], { call });
 const fact = { text: "The deposit is 200 euros.", key: "200 euros", passage: 1, quote: sentence };
 
 it("answers with the official sentence beside its own words", async () => {
@@ -73,4 +76,30 @@ it("never sends an emergency to an AI", async () => {
 it("says so when the AI does not answer", async () => {
   const { reply } = await ask("How much is the deposit?", vi.fn(async () => null) as never);
   expect(reply).toEqual({ kind: "unavailable" });
+});
+
+it("asks the backup company when the first one is silent", async () => {
+  const good = { kind: "answer", opening: "", facts: [fact], notFound: "", question: "" };
+  const call = vi.fn(async (service: Service, system: string) => {
+    if (system === COMPARE) return { talkHasFact: false, pairs: [yes] };
+    return service.company === "groq" ? null : good;
+  });
+  expect((await ask("How much is the deposit?", call as never)).reply).toMatchObject({ kind: "answer", facts: [{ text: fact.text }] });
+  expect(call.mock.calls.map(([{ company }]) => company)).toEqual(["groq", "cloudflare", "cloudflare"]);
+});
+
+it("says that the day is used up only when both companies are", async () => {
+  await db.insert(usage).values(
+    ["write:groq", "write:cloudflare"].map((kind) => ({ day: sql`(now() at time zone 'Europe/Helsinki')::date`, kind, count: 100 })),
+  );
+  const call = pretend({ facts: [fact] });
+  expect((await ask("How much is the deposit?", call)).reply).toEqual({ kind: "limit" });
+  expect(call).not.toHaveBeenCalled();
+});
+
+it("accepts only answers in the right shape", () => {
+  const draft = { kind: "answer", opening: "", facts: [fact], notFound: "", question: "" };
+  expect(draftShape.fits(draft)).toBe(true);
+  expect(draftShape.fits({ ...draft, facts: [{ text: "No proof" }] })).toBe(false);
+  expect(draftShape.fits({ ...draft, kind: "other" })).toBe(false);
 });

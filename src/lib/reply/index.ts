@@ -2,27 +2,29 @@ import type { Database } from "@/db/client";
 import { takeOne } from "@/db/usage";
 import { normalise } from "@/lib/text";
 import { goesTooFar, isSmallTalk, keyWords, wholeSentence } from "./check";
-import { ask, draftSchema, READER, verdictSchema, WRITER } from "./model";
+import { ask, draftShape, type Service, SERVICES, type Shape, verdictShape } from "./model";
 import { COMPARE, compareInput, WRITE, writeInput } from "./prompts";
 import { search } from "./search";
-import type { Draft, Fact, Found, Message, Removed, Reply, Verdict } from "./types";
+import type { Draft, Fact, Found, Message, Removed, Reply } from "./types";
 import { isUrgent } from "./urgent";
 
-/** Groq gives 100 a day for each model. The portfolio assistant uses the first model too, so Lumi leaves it 30. */
-const DAILY = { [WRITER]: 70, [READER]: 95 } as const;
+type Options = {
+  /** Tests put a pretend AI here. */
+  call?: typeof ask;
+  /** A preview can choose one company, to test the backup. */
+  only?: Service["company"];
+};
 
 export type Result = { reply: Reply; removed: Removed[]; found: Found[] };
 
-export async function answer(db: Database, messages: Message[], call: typeof ask = ask): Promise<Result> {
+export async function answer(db: Database, messages: Message[], options: Options = {}): Promise<Result> {
   const end = (reply: Reply, found: Found[] = [], removed: Removed[] = []): Result => ({ reply, found, removed });
 
   if (isUrgent(messages.at(-1)?.text ?? "")) return end({ kind: "urgent" });
 
   const found = await search(db, messages);
-  if (!(await takeOne(db, WRITER, DAILY[WRITER]))) return end({ kind: "limit" }, found);
-
-  const draft = await call<Draft>(WRITER, WRITE, writeInput(messages, found, new Date()), draftSchema);
-  if (!draft) return end({ kind: "unavailable" }, found);
+  const draft = await askInTurn(db, "write", WRITE, writeInput(messages, found, new Date()), draftShape, options);
+  if (typeof draft === "string") return end({ kind: draft }, found);
 
   const removed: Removed[] = [];
   const talk = (text: string) => {
@@ -45,9 +47,8 @@ export async function answer(db: Database, messages: Message[], call: typeof ask
   // The second AI reads what is left. Without its yes, only the official sentence stays.
   if (opening || facts.some(({ text }) => text)) {
     const compared = facts.filter(({ text }) => text);
-    const verdict = (await takeOne(db, READER, DAILY[READER]))
-      ? await call<Verdict>(READER, COMPARE, compareInput(compared, opening ?? ""), verdictSchema)
-      : null;
+    const asked = await askInTurn(db, "compare", COMPARE, compareInput(compared, opening ?? ""), verdictShape, options);
+    const verdict = typeof asked === "string" ? null : asked;
     if (opening && verdict?.talkHasFact !== false) {
       removed.push({ text: opening, quote: "", reason: "the second AI saw a fact in the small talk" });
       opening = null;
@@ -65,6 +66,26 @@ export async function answer(db: Database, messages: Message[], call: typeof ask
 
   if (draft.kind === "talk") return end(opening ? { kind: "talk", text: opening } : { kind: "not-found", notFound: null }, found, removed);
   return end({ kind: "answer", opening, facts, question }, found, removed);
+}
+
+/** Asks the first company, and the backup when the first has no allowance left, is down or answers nonsense. */
+async function askInTurn<T>(
+  db: Database,
+  job: keyof typeof SERVICES,
+  system: string,
+  user: string,
+  shape: Shape<T>,
+  { call = ask, only }: Options,
+): Promise<T | "limit" | "unavailable"> {
+  let tried = false;
+  for (const service of SERVICES[job] as Service[]) {
+    if (only && service.company !== only) continue;
+    if (!(await takeOne(db, `${job}:${service.company}`, service.daily))) continue;
+    tried = true;
+    const value = await call(service, system, user, shape);
+    if (value) return value;
+  }
+  return tried ? "unavailable" : "limit";
 }
 
 /** Accepts a missing name only if the person wrote it and no page has it. */
