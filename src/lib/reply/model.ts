@@ -23,7 +23,8 @@ export const SERVICES = {
       company: "cloudflare",
       model: "@cf/google/gemma-4-26b-a4b-it",
       daily: 220,
-      wait: 10_000,
+      // Usually it needs one or two seconds. When it is slow, the backup is faster than waiting.
+      wait: 5_000,
       extra: { chat_template_kwargs: { enable_thinking: false } },
     },
     { company: "groq", model: "qwen/qwen3.8-27b", daily: 95, wait: 8_000, extra: { reasoning_effort: "none" } },

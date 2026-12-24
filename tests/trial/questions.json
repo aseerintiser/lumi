@@ -380,5 +380,31 @@
       }
     ],
     "proof": []
+  },
+  {
+    "id": "family-when-2",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "We are a family with one child. How early can we send the regular application?"
+      }
+    ],
+    "proof": [
+      "at the earliest"
+    ]
+  },
+  {
+    "id": "family-when-3",
+    "expect": "answer",
+    "messages": [
+      {
+        "from": "person",
+        "text": "I need a normal unfurnished apartment from 1 August. What is the best day to apply?"
+      }
+    ],
+    "proof": [
+      "at the earliest"
+    ]
   }
 ]

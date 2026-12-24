@@ -25,9 +25,12 @@ const months = (text: string) => MONTHS.filter((month) => new RegExp(month === "
 
 /** A strong word needs one of these in the official sentence. */
 const STRONG: [RegExp, RegExp][] = [
-  [/\b(must|have to|has to|required?|obligat\w*)\b/, /\b(must|have to|has to|need(s|ed)?|requir\w+|obligat\w+|shall|only)\b/],
+  [/\b(must|have to|has to|required?|obligat\w*)\b/, /\b(must|have to|has to|need(s|ed)?|requir\w+|obligat\w+|shall|only|deadline)\b/],
   [/\b(never|not|no|cannot|can't|don't|doesn't|won't|without)\b/, /\b(never|not|no|none|cannot|can't|don't|doesn't|won't|without|un\w+|only|except\w*|neither|nor)\b/],
   [/\b(should|recommend\w*|best to)\b/, /\b(should|recommend\w*|please|must|have to|has to|need(s|ed)?|requir\w+)\b/],
+  // "At the earliest one month before" and "at least one month before" are opposites.
+  [/\b(at least|minimum)\b/, /\b(at least|minimum)\b/],
+  [/\b(at most|at the latest|no later|not later|up to|within)\b/, /\b(at most|at the latest|latest|no later|up to|within|maximum|max|deadline|only)\b/],
   [/\bonly\b/, /\b(only|single|just|1)\b/],
   [/\b(always|every|all)\b/, /\b(always|every|all|each|any)\b/],
   [/\b(surely|guarantee\w*|definitely|certainly|promise\w*)\b/, /\b(surely|guarantee\w*|definitely|certainly|promise\w*)\b/],
@@ -90,6 +93,7 @@ export function goesTooFar(text: string, sentence: string, heading: string) {
   if (/\ba possible\b/.test(line) && !/\b(if|may|might|can|could|possible|possibly)\b/.test(said)) return "a promise that the sentence does not make";
   const lost = FOR.find(([, words]) => words.test(line) && !words.test(said) && !words.test(plain(heading)));
   if (lost) return `it left out: ${lost[0]}`;
+  if (/\bearliest\b/.test(line) && !/\b(earliest|(no|not|n't) (\w+ )?earlier|too early)\b/.test(said)) return "it left out: at the earliest";
   if (said.split(" ").length > MOST_WORDS) return "too much in one sentence";
   if (/https?:|www\.|@/.test(said)) return "a link or an address";
   return null;

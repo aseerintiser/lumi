@@ -26,6 +26,16 @@ it("does not promise what is only possible", () => {
   expect(far("If TOAS has a room for you, the offer comes 3-6 weeks after applying.", offer)).toBe(false);
 });
 
+it("never turns the earliest day into the latest day", () => {
+  const earliest = "Submit your application at the earliest one month before you need the accommodation.";
+  expect(far("Apply at least one month before you need the home.", earliest)).toBe(true);
+  expect(far("You can apply up to one month before you need the home.", earliest)).toBe(true);
+  expect(far("Apply one month before you need the home.", earliest)).toBe(true);
+  expect(far("Send it at the earliest one month before you need the home.", earliest)).toBe(false);
+  expect(far("Do not apply earlier than one month before you need the home.", earliest)).toBe(false);
+  expect(far("You must pay the rent by the 6th day of each month.", "The deadline for paying the rent is the 6th day of each month.")).toBe(false);
+});
+
 it("chooses what to show in bold", () => {
   expect(keyWords("Apply one or two months before you arrive.", "")).toBe("one or two months");
   expect(keyWords("The deposit is 300 €.", "wrong words")).toBe("300 €");
