@@ -23,7 +23,7 @@ export type View = {
   proofs: Proof[];
   /** Two official pages that give different amounts. */
   two?: { amount: string; title: string }[];
-  extra?: "people" | "form" | "sofar" | "urgent" | "cities" | "coming" | "office" | "guide";
+  extra?: "people" | "form" | "sofar" | "urgent" | "cities" | "coming" | "office" | "guide" | "privacy";
   office?: string;
   /** The right official place for a question that is not about housing. */
   place?: Place;
@@ -65,12 +65,17 @@ const proofOf = ({ text, source, heading, sentence }: Ready["facts"][number], re
   return { text, institution, title, heading, url, sentence, readAt };
 };
 
-const amount = (sentence: string) => /\[(.+?)\]/.exec(sentence)![1]!.replace(/\s*\/\s*month/, "");
+const amount = (sentence: string) => /\[(.+?)\]/.exec(sentence)![1]!.replace(/\s*\/\s*month/, "").replace(/^(\d+)\s*€$/, "€$1");
 
 /** What Lumi says to a ready question. Null means: let the AI try. */
 export function sayReady(id: string, situation: Situation, page: Page, exchange = false): View | null {
   const { city } = situation;
   if (id === "stress") return plain("That makes sense, it is a lot at once. We can take one thing at a time.", ["room", "when", "need"]);
+  if (id === "trust") return plain("You do not have to trust me. Under each fact you see the exact sentence from the official page, and you can open that page yourself.", ["when", "first", "bank"]);
+  if (id === "who") return plain("I am Lumi, **an AI and not a person**. I am not part of any office or university. I look for answers on official pages and show you the sentence I found.", ["trust", "data", "room"]);
+  if (id === "data") return plain("**I do not save what you type.** It goes to an AI company that writes the reply, so please leave out private details. When you tap a ready question, no AI company gets anything.", ["trust", "room", "when"], { extra: "privacy" });
+  if (id === "help") return plain("I cannot send the form for you. I can tell you what to have ready and where the form is.", ["need", "form", "person"]);
+  if (id === "thanks") return plain("You are welcome. I am here if you get stuck.", ["form", "wait", "bank"]);
   if (id === "sofar") return plain("This is what we have so far.", ["form"], { extra: "sofar" });
   if (!everywhere(id)) {
     const missing = sayMissing(id, situation);
@@ -105,6 +110,8 @@ export function sayReady(id: string, situation: Situation, page: Page, exchange 
 function sayMissing(id: string, { city, coming }: Situation): View | null {
   if (!city) return plain("Homes are different in every city. **Which city are you going to?**", [], { extra: "cities" });
   if (!covers(city)) return sayElsewhere(city);
+  if (id === "poor")
+    return plain("I did not find what to do if you cannot pay the deposit yet. Ask the housing office **before you accept an offer**.", ["first", "wait", "form"], { extra: "people", lamp: "none", status: "No official answer found" });
   if (id === "person") return plain("Of course. These people can help you.", ["form", "when", "room"], { extra: "people" });
   if (depends(id, city) && !coming)
     return plain("The answer is different for one person and for a family. **Are you coming alone, or with your family?**", [], { extra: "coming" });
@@ -205,7 +212,7 @@ export function nextQuestions(entries: Entry[], situation: Situation, page: Page
   const { city, coming } = situation;
   // Only questions that Lumi can answer for this city.
   const works = (id: string) =>
-    ["stress", "sofar"].includes(id) ||
+    ["stress", "sofar", "trust", "data"].includes(id) ||
     everywhere(id) ||
     !city ||
     (covers(city) && (["form", "person"].includes(id) || (coming ? Boolean(readyFor(id, situation, page)) : answers.some((answer) => answer.id === id && answer.city === city))));
@@ -214,7 +221,7 @@ export function nextQuestions(entries: Entry[], situation: Situation, page: Page
   const wanted = last?.type === "lumi" ? [...last.view.next, ...(wide ? ["room", "bank", "health"] : [...START, "wait", "need", "form"])] : ["room", "bank", "health", "stress"];
   if (last?.type === "lumi" && !last.view.ready && ["cities", "coming", "urgent"].includes(last.view.extra ?? "")) return [];
   const list = [...new Set(wanted)].filter((id) => !said.has(questions[id]!) && works(id));
-  const known = soFar(entries, situation, page).filter(({ note }) => note).length;
+  const known = soFar(entries, situation, page).filter(({ asked }) => asked).length;
   if (known >= 3 && last?.type === "lumi" && last.view.extra !== "sofar") list.unshift("sofar");
   return list.slice(0, most);
 }

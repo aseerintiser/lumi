@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { meansReady, questions } from "@content/answers";
 import { cityById, cityIn } from "@content/cities";
+import { type Contact, contacts } from "@content/contacts";
 import { Icon } from "@/components/icons";
 import { SmallLantern } from "@/components/lantern";
 import { Logo } from "@/components/logo";
@@ -36,6 +37,8 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [keeps, setKeeps] = useState(false);
   const [open, setOpen] = useState<{ entry: number; proof: number } | { entry: number; how: true } | null>(null);
+  /** The free messages of today are used up. */
+  const [off, setOff] = useState(false);
   const [heard, setHeard] = useState("");
   const log = useRef<HTMLElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -115,6 +118,7 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
     const known = answer.situation ?? now;
     setSituation(known);
     setBusy(false);
+    setOff(answer.reply.kind === "limit");
     setWaiting(answer.reply.kind === "which-city" ? { text } : null);
     say(sayReply(answer.reply, answer.steps, known, page, text), before);
   }
@@ -133,6 +137,14 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
     // "Tampere" alone is the answer to our question about the city.
     if (city && waiting && said.split(/\s+/).length < 6) return again(now, before);
     const ready = id ?? meansReady(said);
+    if (ready === "sure") {
+      const last = entries.findLast((entry) => entry.type === "lumi" && !entry.past && entry.checked !== "no" && entry.view.proofs.length > 0);
+      if (last?.type === "lumi") {
+        const again = "This is what the official page says. You can compare it yourself. ";
+        return say({ ...last.view, text: again + last.view.text.replace(again, "") }, before);
+      }
+      return tell("trust", now, before);
+    }
     if (ready) tell(ready, now, before, id ? undefined : said);
     else void ask(said, now, before);
   }
@@ -236,6 +248,7 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
               key={index}
               entry={entry}
               last={index === newest}
+              contact={situation.city ? contacts[situation.city] : undefined}
               onCheck={(proof) => setOpen({ entry: index, proof })}
               onHow={() => setOpen({ entry: index, how: true })}
             >
@@ -277,14 +290,15 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
             onChange={(event) => setDraft(event.target.value)}
             maxLength={300}
             autoComplete="off"
-            placeholder="Ask about life in Finland"
+            disabled={off}
+            placeholder={off ? "Tap a question above" : "Ask about life in Finland"}
           />
-          <button aria-label="Send" disabled={busy}>
+          <button aria-label="Send" disabled={busy || off}>
             <Icon name="up" size={22} />
           </button>
         </form>
         <p className="fine">
-          Leave out private health details. An AI reads this. <a href="/privacy">Privacy</a>
+          {off ? <b>Typing works again tomorrow. The questions above still work.</b> : "Leave out private health details. An AI reads this."} <a href="/privacy">Privacy</a>
         </p>
       </section>
 
@@ -310,12 +324,14 @@ export function Chat({ page, scene }: { page: Page; scene: React.ReactNode }) {
 function Answer({
   entry: { view, checked, past },
   last,
+  contact,
   onCheck,
   onHow,
   children,
 }: {
   entry: Extract<Entry, { type: "lumi" }>;
   last: boolean;
+  contact?: Contact;
   onCheck: (proof: number) => void;
   onHow: () => void;
   children: React.ReactNode;
@@ -339,7 +355,10 @@ function Answer({
       {!past && !back && view.two && first && (
         <Card proof={first} title="Two pages disagree" last={last}>
           <Two amounts={view.two} />
-          <CheckLink checked={checked} label="See it on the page" onClick={() => onCheck(0)} />
+          <div className="acts">
+            <CheckLink checked={checked} label="See it on the page" onClick={() => onCheck(0)} />
+            {contact && <a className="link" href={`tel:${contact.tel}`}><Icon name="phone" size={19} />Call {first.institution}, {contact.phone}</a>}
+          </div>
         </Card>
       )}
       {!past && !back && !view.two && first && (

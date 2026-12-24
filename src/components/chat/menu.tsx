@@ -59,13 +59,15 @@ export function Menu({ situation, started, keeps, onSituation, onAsk, onRestart,
     setOpen(null);
     action();
   };
-  const label = [cityById(city)?.name, coming && { alone: "alone", family: "with family" }[coming]].filter(Boolean).join(", ");
 
   return (
     <div className="tools" ref={box}>
       {city && (
         <button className="situation" aria-expanded={open === "you"} onClick={() => setOpen(open === "you" ? null : "you")}>
-          <span>{label}</span>
+          <span>
+            {cityById(city)?.name}
+            {coming && <span className="with">, {{ alone: "alone", family: "with family" }[coming]}</span>}
+          </span>
           <Icon name="down" size={17} />
           <span className="hidden">, change</span>
         </button>
@@ -105,7 +107,7 @@ export function Menu({ situation, started, keeps, onSituation, onAsk, onRestart,
           <a href="/how">How Lumi works</a>
           <a href="/study">The study behind Lumi</a>
           <a href="/privacy">Privacy</a>
-          <p>In danger, call <a href="tel:112">112</a>. Medical Helpline <a href="tel:116117">116 117</a>.</p>
+          <p>In danger, call <a href="tel:112">112</a>. Medical Helpline <a href="tel:116117" className="whole">116 117</a>.</p>
         </div>
       )}
     </div>

@@ -81,3 +81,8 @@ it("sends other topics to the right official place, and housing to none", () => 
   expect(placeFor("Can I pay the deposit by bank transfer?")).toBeNull();
   expect(placeFor("Does the room have wifi?")).toBeNull();
 });
+
+it("answers questions about Lumi itself without the AI", () => {
+  const asked = { "What happens to my data?": "data", "do you save my chat": "data", "Are you a real person?": "who", "Are you sure?": "sure", "can i trust you": "trust", "I have no money for the deposit": "poor", "Can you help me with the form?": "help", "ok thanks!": "thanks" };
+  for (const [text, id] of Object.entries(asked)) expect(meansReady(text), text).toBe(id);
+});

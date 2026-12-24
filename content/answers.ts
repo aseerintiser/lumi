@@ -59,6 +59,13 @@ export const questions: Record<string, string> = {
   person: "Talk to a person",
   sofar: "What do I know so far?",
   stress: "This is a bit stressful",
+  trust: "How do I know this is right?",
+  sure: "Are you sure?",
+  data: "What happens to my data?",
+  who: "Who are you?",
+  poor: "What if I cannot pay the deposit yet?",
+  help: "Can you help me with the form?",
+  thanks: "Thank you",
 };
 
 /** The list "What do I know so far?" follows this order. */
@@ -72,6 +79,14 @@ export const topics: [id: string, label: string][] = [
 
 /** Which ready question a short typed message means. Longer messages go to the AI. */
 const MEANS: [RegExp, string][] = [
+  // About Lumi itself. An AI must not guess these, so they are written by hand.
+  [/\b(my data|my privacy|privacy)\b|\b(do you|does lumi) (save|store|keep|remember)\b/i, "data"],
+  [/\bare you (an? )?(ai|robot|human|real|person|bot)\b|\bwho (are|made|built) you\b|\bwhat are you\b/i, "who"],
+  [/\bare you sure\b|\bsays who\b/i, "sure"],
+  [/\b(can|should|do) i trust\b|\bhow (do|can) i (know|trust)\b|\bis (this|that|it) (really )?(right|true|correct)\b/i, "trust"],
+  [/\b(no money|(cannot|can(no|'|’)?t) (pay|afford))\b/i, "poor"],
+  [/\bhelp me (with|fill|apply|send|write)\b|\bapply for me\b/i, "help"],
+  [/^(ok(ay)?[, ]+)?(thanks?|thank you|thx)\b.{0,20}$/i, "thanks"],
   [/\b(talk|speak|write) (to|with) (a |some)?(person|human|someone|somebody)\b|\b(your|office|toas|their|the) (phone )?number\b|\bcontact\b/i, "person"],
   [/\b(so far|summary|overview)\b/i, "sofar"],
   [/\btoo late\b|\bstill (open|apply|possible)\b/i, "late"],

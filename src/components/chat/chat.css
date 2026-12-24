@@ -5,7 +5,8 @@
 .brand { min-height: 44px; display: flex; align-items: center; border-radius: 8px; }
 .brand:disabled { cursor: default; }
 .ai { font-size: 0.875rem; color: var(--quiet); white-space: nowrap; }
-.tools { margin-left: auto; display: flex; align-items: center; flex: none; }
+.tools { margin-left: auto; display: flex; align-items: center; }
+.brand, .ai, .dots { flex: none; }
 .situation, .dots { min-height: 44px; border-radius: 10px; font-weight: 600; font-size: 0.94rem; display: flex; align-items: center; gap: 5px; }
 .situation { padding: 0 10px; white-space: nowrap; }
 .dots { width: 44px; justify-content: center; }
@@ -110,7 +111,9 @@ mark { color: inherit; background: var(--light); padding: 0.04em 0.12em; margin:
 .fine a { color: inherit; }
 @media (max-height: 600px) { .fine { display: none; } }
 @media (max-width: 480px) { .app:not(.start) .ai span { display: none; } }
-@media (max-width: 400px) { .app:not(.start) .ai { display: none; } }
+/* The words "AI guide" always stay. A long city name gets shorter instead. */
+.situation > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.acts { display: flex; flex-wrap: wrap; gap: 0 22px; }
 
 /* a view over the chat */
 .sheet { border: 0; padding: 0; margin: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; color: var(--text); background: var(--background); flex-direction: column; overflow: hidden; }
